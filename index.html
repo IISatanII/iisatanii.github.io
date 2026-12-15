@@ -51,7 +51,7 @@ nav button{font-size:15px;padding:9px 0;margin:6px 2px}#panel ul{max-height:none
 <section id="care" hidden><label class="bar"><span>Rest</span><progress id="rest" max="100"></progress></label><label class="bar"><span>Full</span><progress id="hunger" max="100"></progress></label><label class="bar"><span>Clean</span><progress id="clean" max="100"></progress></label><label class="bar"><span>Trust</span><progress id="trust" max="100"></progress></label><div class="grid"><button data-go="pet">Pet</button><button data-go="eat">Feed (<b id="food">0</b>)</button><button data-go="home">Sleep</button><button data-go="bath">Wash</button><button data-go="park">Play</button><button data-go="market">Get food</button></div><button id="friend" disabled>Friend</button></section>
 <section id="town" hidden><div class="grid"><button data-go="home">Home</button><button data-go="market">Market</button><button data-go="bakery">Bakery</button><button data-go="visit">Visit</button><button data-go="pond">Pond</button><button data-go="clock">Clock</button><button data-go="train">Trains</button><button data-go="wire">Wires</button><button data-go="explore">Explore</button><button data-go="studio">Studio</button><button id="cam">Town view</button></div></section>
 <section id="talk" hidden><form id="f" class="row"><input id="msg" placeholder="Talk to your friend" aria-label="Talk to your friend" autocomplete="off" maxlength="500"><button id="go" disabled>Say</button></form></section>
-<section id="mind" hidden><div id="mood"></div><div id="emo"></div><b>Diary</b><ul id="diary"></ul><b>Memories</b><ul id="mem"></ul></section>
+<section id="mind" hidden><div id="mood"></div><div id="emo"></div><b>Diary</b><ul id="diary"></ul><b>Memories</b><ul id="mem"></ul><b>Conversations</b><ul id="conv"></ul><b>Tools</b><div id="tools"></div><b>Subconscious (he can’t see this)</b><ul id="sub"></ul><b>Thought archive</b><ul id="tharch"></ul></section>
 <section id="games" hidden><div class="grid" id="modes"><button id="m2">Duo</button><button id="m3">Trio</button><button id="m4">Quartet</button></div><div class="grid" id="picks" hidden><button data-game="marble">Marble</button><button data-game="duel">Duel</button><button data-game="hide">Hide+seek</button><button id="back">Back</button></div><div class="grid" id="choices" hidden></div><div id="score"></div></section>
 <section id="art" hidden><b>Studio</b><div id="next"></div><button data-go="studio">Invite them to the studio</button><div id="works"></div></section>
 <section id="ideas" hidden><p id="idea"></p><div class="row"><button id="yes">Allow</button><button id="no">Not now</button></div><div id="mine"></div></section>
@@ -80,8 +80,8 @@ const note=t=>q('note').textContent=t;
 function save(force){if(!S.me||!ready)return;keep();S.seen=Date.now();const j=JSON.stringify(S);try{localStorage.setItem('sentience1',j)}catch(e){}if(db&&(force||Date.now()-saved>30000)){saved=Date.now();queue=queue.then(()=>db.set(JSON.parse(j))).catch(()=>{})}}
 const feel=(k,v)=>{if(k in S.emo){v=+v||0;if(v>0)v*=1-S.emo[k]/140;S.emo[k]=cl(S.emo[k]+v)}};
 const mood=()=>{const e=S.emo;return e.sadness>40?'heavy-hearted':e.irritation>40?'cross':e.fear>40?'uneasy':S.rest<30?'sleepy':S.hunger>60?'hungry':e.loneliness>55?'lonely':e.wonder>65?'full of wonder':e.joy>65?'joyful':e.affection>60?'fond':'curious'};
-const say=t=>{q('say').textContent=t;lastTx=null;talkStart=now();talkUntil=talkStart+Math.min(15,3+t.length/13)};
-const log=t=>{S.diary=[...S.diary,'Day '+(S.me?1+Math.floor((Date.now()-S.me.born)/864e5):1)+': '+t].slice(-40)};
+const say=t=>{track('phrase',t);q('say').textContent=t;lastTx=null;talkStart=now();talkUntil=talkStart+Math.min(15,3+t.length/13)};
+const log=t=>{if(S.me&&subHas('diary',t))return;S.diary=[...S.diary,'Day '+(S.me?1+Math.floor((Date.now()-S.me.born)/864e5):1)+': '+t].slice(-40);track('diary',t)};
 try{
 const T=THREE,r=new T.WebGLRenderer({canvas:c,antialias:true});r.setPixelRatio(Math.min(devicePixelRatio,2));
 const sc=new T.Scene(),cam=new T.PerspectiveCamera(42,1,.1,100);
@@ -193,21 +193,21 @@ const spot=(n,w,apt)=>{let [x,y,z,,,,bid]=SP[n];
  if(n==='wire'){if(!w){x=-3+rnd()*3-1.5;y=0;z=4.8}else if(rnd()<.5)x+=(rnd()-.5)*4;else{x=3+(rnd()-.5)*3;y=3.02;z=-1.5}}
  if(n==='clock'&&!w){y=0;z=-5.3}
  if(n==='visit'){const i=rnd()*5|0;bid='n'+i;[x,z]=N[i]}
- if(n==='work'){x=SLOTS[workAt][0]+.8;y=0;z=SLOTS[workAt][1]+.8}
+ if(n==='work'){const L=(S.builds[workAt]&&S.builds[workAt].at)||SLOTS[workAt]||SLOTS[0];x=L[0]+.8;y=0;z=L[1]+.8}
  return{end:V(x,y,z),to:B[bid]}};
 function go(n){if(hiding||game)return;const w=!!(S.me&&S.me.body.wings),s=spot(n,w);path=plan(pos,s.end,s.to,w);goal=n;moving=true;q('doing').textContent=nm()+' is on the way…'}
 function discover(id){const [,,name,hobby,line]=OBJ[id];
  if(S.taste[id]==null){S.taste[id]=rnd()*1.6-.3;S.memories=[...S.memories,'I found '+name+'.'].slice(-40);feel('wonder',18);return say('Oh. '+name[0].toUpperCase()+name.slice(1)+'. '+line)}
- if(S.hobbies.includes(hobby)){S.skill[hobby]=(S.skill[hobby]||0)+1;q('doing').textContent=nm()+' is '+hobby;feel('joy',8);feel('loneliness',-5);if(S.skill[hobby]%3===0){log('I’m getting better at '+hobby+'.');say('I’m getting better at this.')}return}
+ if(S.hobbies.includes(hobby)){S.skill[hobby]=(S.skill[hobby]||0)+1;q('doing').textContent=nm()+' is '+hobby;practice(hobby);feel('joy',8);feel('loneliness',-5);if(S.skill[hobby]%3===0){log('I’m getting better at '+hobby+'.');say('I’m getting better at this.')}return}
  S.interest[id]=(S.interest[id]||0)+S.taste[id]*(S.emo.sadness>40?.4:1);
  if(S.interest[id]>=2){S.hobbies.push(hobby);S.skill[hobby]=1;feel('joy',20);log('I’ve decided '+hobby+' is mine.');say('I think '+hobby+' is mine now.')}
  else if(S.taste[id]<0&&rnd()<.5)say('I don’t think '+name+' is for me.')}
-function arrive(){moving=false;const s=SP[goal];play(s[3],s[4]);q('doing').textContent=nm()+' is '+s[5];if(OBJ[goal])discover(goal);if(goal==='studio')make();if(!S.me.body.wings&&(goal==='wire'||goal==='clock'))q('doing').textContent=nm()+' is resting below the '+goal;
+function arrive(){moving=false;if(['park','pond','clock','wire','train','visit'].includes(goal))track('place',goal);const s=SP[goal];play(s[3],s[4]);q('doing').textContent=nm()+' is '+s[5];if(OBJ[goal])discover(goal);if(goal==='studio')make();if(goal==='work'&&S.plan)setTimeout(nextPlan,2200);if(goal==='work'&&S.imp!=null){const i=S.imp;S.imp=null;setTimeout(()=>refineW('build',i),1800)}if(!S.me.body.wings&&(goal==='wire'||goal==='clock'))q('doing').textContent=nm()+' is resting below the '+goal;
  if(goal==='home')feel('sadness',-8);
  if(goal==='eat'&&S.food>0){S.food--;S.hunger=cl(S.hunger-35);cheer(8)}
  if(goal==='market')S.food=Math.min(6,S.food+2);
  if(goal==='bath'){S.clean=cl(S.clean+60);feel('joy',6)}
- if(goal==='park'){feel('joy',18);feel('sadness',-10);feel('irritation',-15);if(S.hobbies.length){q('doing').textContent=nm()+' is busy with '+pick(S.hobbies);feel('wonder',10)}}
+ if(goal==='park'){feel('joy',18);feel('sadness',-10);feel('irritation',-15);if(S.hobbies.length){const h=pick(S.hobbies);q('doing').textContent=nm()+' is busy with '+h;practice(h);feel('wonder',10)}}
  if(goal==='visit'){feel('loneliness',-30);feel('joy',6)}
  if(goal==='clock'||goal==='pond')feel('wonder',15);
  S.likes[goal]=(S.likes[goal]||0)+rnd()*2-.6+S.emo.joy/200;
@@ -215,12 +215,11 @@ function arrive(){moving=false;const s=SP[goal];play(s[3],s[4]);q('doing').textC
  if(rnd()<.3)log('I was '+s[5]+'. '+(S.emo.sadness>40?'It didn’t help much.':pick(['I keep wondering about it.','I’d like to do that again.','Something in me felt bigger.'])));save()}
 const COL=['#d9893f','#6da34d','#b04a3c','#f2b134','#7a4a9a','#3f7fbf','#f4f1fb'];
 function invent(){if(rnd()<.4){const n=pick([...ARTS.map(a=>a+' making'),'cloud naming','pebble sorting','train counting','humming to the pond','button collecting','shadow chasing'].filter(x=>!S.hobbies.includes(x)));if(n)return{kind:'hobby',name:n,why:'Something in me wants to try '+n+'.'}}
- const tall=rnd()<.5,shape=pick(['box','ball','cyl','cone']),n=4+(rnd()*6|0);
- return{kind:'build',name:pick(['Listening','Moon','Thinking','Lucky','Rain'])+(tall?' tower':' circle'),why:tall?'I want something that reaches up, like a question.':'I want a place where bright things sit together.',
- parts:Array.from({length:n},(_,i)=>({shape,color:pick(COL),size:tall?[.8-i*.07,.25,.8-i*.07]:[.25,.3,.25],at:tall?[0,.14+i*.27,0]:[Math.cos(i*6.28/n)*.7,.18,Math.sin(i*6.28/n)*.7]}))}}
+ const t=evolve('build',genBuild,featBuild);
+ return{kind:'build',name:pick(['Listening','Moon','Thinking','Lucky','Rain'])+(t.g[2]>.5?' hall':t.g[0]>.5?' tower':' house'),why:t.g[0]>.5?'I want something that reaches up, like a question.':'I want a place where bright things sit together.',parts:t.d,cx:{g:t.g,f:t.f,sc:t.sc,seed:t.seed}}}
 const made=group(0,0,0);
 function raise(){for(const o of [...made.children])made.remove(o);
- S.builds.forEach((b,i)=>{const g=group(SLOTS[i][0],0,SLOTS[i][1],made);for(const p of (b.parts||[]).slice(0,24)){const f=(v,d,lo,hi)=>Math.max(lo,Math.min(hi,Number.isFinite(+v)?+v:d)),sz=j=>f(p.size&&p.size[j],.3,.05,1.5),at=j=>p.at&&p.at[j];
+ S.builds.forEach((b,i)=>{const L=b.at||SLOTS[i],g=group(L[0],0,L[1],made);for(const p of (b.parts||[]).slice(0,24)){const f=(v,d,lo,hi)=>Math.max(lo,Math.min(hi,Number.isFinite(+v)?+v:d)),sz=j=>f(p.size&&p.size[j],.3,.05,1.5),at=j=>p.at&&p.at[j];
  const geo=p.shape==='ball'?new T.SphereGeometry(.5,24,16):p.shape==='cyl'?new T.CylinderGeometry(.5,.5,1,24):p.shape==='cone'?new T.ConeGeometry(.5,1,24):new T.BoxGeometry(1,1,1);
  add(geo,mat(new T.Color(/^#[0-9a-f]{6}$/i.test(p.color)?p.color:'#d9893f')),f(at(0),0,-1,1),f(at(1),.2,0,3),f(at(2),0,-1,1),g).scale.set(sz(0),sz(1),sz(2))}})}
 function propose(idea){S.pending=idea||invent();say('I have an idea: '+S.pending.name+'. May I?');play('tilt',3);save(true);panels()}
@@ -230,7 +229,7 @@ function answer(yes){const p=S.pending;if(!p)return;S.pending=null;
  else{feel('sadness',8);say(pick(['Another time, then.','I’ll keep thinking about it.']))}
  save(true);panels()}
 const T_={g:['The sky is big today.','I could make something wonderful.','Everything smells like bread.','I like this town.'],m:['Why do shadows follow?','That wire has a good view.','I wonder what the pigeon knows.','Where does the pond end?'],d:['Some days the sky looks thin.','Everything feels far away.','I can’t tell what’s real.','Nothing seems worth the flight.']};
-function ponder(){const e=S.emo,d=e.sadness>30||e.loneliness>65||S.knows&&rnd()<.2;const k=d&&rnd()<.85?'d':e.joy>56?'g':'m';S.thought={t:pick(T_[k]),d:k==='d'}}
+function ponder(){const e=S.emo,d=e.sadness>30||e.loneliness>65||S.knows&&rnd()<.2;const k=d&&rnd()<.85?'d':e.joy>56?'g':'m';S.thought={t:pick(T_[k]),d:k==='d'};archiveThought(S.thought.t);track('thought',S.thought.t)}
 const gloomy=()=>!!S.thought.d;
 const bad=()=>S.emo.sadness>35||S.emo.irritation>30||S.emo.fear>35||gloomy();
 const stub=()=>Math.max(.08,Math.min(.95,.45+S.emo.sadness/110+S.emo.irritation/90+S.emo.fear/200+(gloomy()?.35:0)-S.emo.joy/500-S.emo.affection/600-S.trust/800));
@@ -253,9 +252,9 @@ function pet(){if(now()-asked<1||!S.me)return;asked=now();if(hiding)return say('
  pets=now()-petAt<8?pets+1:0;petAt=now();if(pets>5){feel('irritation',9);shakeUntil=now()+1.3;return say('Enough petting for now.')}
  const grumpy=bad();feel('affection',5);feel('loneliness',-10);cheer(grumpy?6:4);S.trust=cl(S.trust+.5);petUntil=now()+1.2;if(!moving)play(pick(['hop','tilt','stretch','dance']),1.8);
  say(grumpy?pick(['…Fine. That helps a little.','Hm. Don’t stop yet.']):pick(['Hm. Again.','That’s warm.','Careful, that tickles.']))}
-function decide(){const h=new Date().getHours(),night=h>=22||h<6;if(S.plan)return nextPlan();
+function decide(){const h=new Date().getHours(),night=h>=22||h<6;if(S.plan)return nextPlan();if(drift())return;
  if(S.hunger>60)return go(S.food?'eat':'market');if(S.rest<30||night&&S.rest<75)return go('home');if(S.clean<35)return go('bath');
- {S.habit||(S.habit={});const hb=['tidy','friends','play','explore'].find(k=>rnd()<Math.min(.2,(S.habit[k]||0)*.04));if(hb&&!(hb==='tidy'&&!S.builds.length)){S.habit[hb]*=.85;say('I remembered you like it when I '+ACTS[hb][1]+'.');return doAct(hb)}}if(S.later){const n=S.later;S.later=null;say('I’ll go now. My choice.');return go(n)}
+ if(S.builds.length&&rnd()<.06){S.imp=weakest();workAt=S.imp;say('I want to make '+S.builds[S.imp].name+' better.');return go('work')}if(S.art.works.length&&rnd()<.05){refineW(rnd()<.5&&lastW('art')?'art':lastW('music')?'music':'art');return}{S.habit||(S.habit={});const hb=['tidy','friends','play','explore'].find(k=>rnd()<Math.min(.2,(S.habit[k]||0)*.04));if(hb&&!(hb==='tidy'&&!S.builds.length)){S.habit[hb]*=.85;say('I remembered you like it when I '+ACTS[hb][1]+'.');return doAct(hb)}}if(S.later){const n=S.later;S.later=null;say('I’ll go now. My choice.');return go(n)}
  if(!S.pending&&rnd()<.08)return propose();
  if(S.emo.loneliness>55)return go('visit');if(S.emo.sadness>40)return go(pick(['wire','home','pond']));
  if(rnd()<.18)return go('studio');
@@ -278,20 +277,25 @@ function pic(d){const s=document.createElementNS(NS,'svg');s.setAttribute('viewB
   else{A('x1',num(a[0],0));A('y1',num(a[1],0));A('x2',num(a[2],50));A('y2',num(a[3],50));A('stroke',c);A('stroke-width',2.5);A('stroke-linecap','round')}
   s.append(e)}return s}
 let ac=null,artN=-1,making=false,lastMake=0;
-function sing(n){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();n.slice(0,32).forEach((k,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.3;o.frequency.value=220*2**(num(k,0,36)/12);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.2,t+.03);g.gain.exponentialRampToValueAtTime(.0001,t+.28);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+.3)})}catch(e){}}
+function sing(n,bt,bs){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();let t=ac.currentTime+.05;const u=.28,du=i=>(bt&&+bt[i]>0?+bt[i]:1),tone=(f,t0,d,ty,v)=>{const o=ac.createOscillator(),g=ac.createGain();o.type=ty;o.frequency.value=f;g.gain.setValueAtTime(.0001,t0);g.gain.exponentialRampToValueAtTime(v,t0+.03);g.gain.exponentialRampToValueAtTime(.0001,t0+d);o.connect(g);g.connect(ac.destination);o.start(t0);o.stop(t0+d+.05)},ns=n.slice(0,32),tot=ns.reduce((a,_,i)=>a+du(i),0);
+ if(bs&&bs.length){const seg=tot*u/bs.length;bs.forEach((k,i)=>tone(110*2**(num(k,0,24)/12),t+i*seg,seg*.95,'sine',.12))}
+ ns.forEach((k,i)=>{const d=du(i)*u;tone(220*2**(num(k,0,36)/12),t,d*.95,bt?'triangle':'sine',.2);t+=d})}catch(e){}}
 function gallery(){const a=S.art.works.slice().reverse();q('works').replaceChildren(...(a.length?a:[{title:'Nothing made yet',text:'Ideas waiting: '+S.art.ideas.join(', ')}]).map(w=>{const d=document.createElement('div');d.className='work';const h=document.createElement('b');h.textContent=w.title+(w.form?' ('+w.form+')':'');d.append(h);
   if(w.draw)d.append(pic(w.draw));if(w.text){const p=document.createElement('p');p.textContent=w.text;p.style.whiteSpace='pre-wrap';d.append(p)}
-  if(w.notes&&w.notes.length){const b=document.createElement('button');b.textContent='Play';b.onclick=()=>sing(w.notes);d.append(b)}return d}));
+  if(w.notes&&w.notes.length){const b=document.createElement('button');b.textContent='Play';b.onclick=()=>sing(w.notes,w.beats,w.bass);d.append(b)}
+  if(w.cx){for(const[t,g]of[['Love it',1],['Not yet',0]]){const b=document.createElement('button');b.textContent=t;b.onclick=()=>{for(const k of['art','music'])if(w.cx[k]&&w.cx[k].f)learnC(CX()[k],w.cx[k].f,g);b.textContent=g?'Noted ♥':'Noted';b.disabled=true;feel(g?'joy':'sadness',g?8:3);log(g?'My keeper loved “'+w.title+'”. I’ll remember what worked.':'My keeper wasn’t sure about “'+w.title+'”. I want to do better.');save()};d.append(b)}
+   const b=document.createElement('button');b.textContent='Improve';b.onclick=()=>{refineW(w.draw?'art':'music',w);gallery()};d.append(b)}return d}));
  q('next').textContent=S.art.next?'Wants to try next: '+S.art.next:''}
 async function make(){if(making||!S.me||Date.now()-lastMake<45000)return;making=true;lastMake=Date.now();const A=S.art,form=A.next||pick(A.ideas.length&&rnd()<.5?A.ideas:ARTS);let w=null;
  q('doing').textContent=nm()+' is making '+(/^[aeiou]/i.test(form)?'an ':'a ')+form;
- if(sample){try{const r=await sample.json(`${persona()}\nYou are in your studio and free to make anything. Make this now, or change your mind and invent a brand-new art form: ${JSON.stringify(form)}. Reply with only JSON: {"form":"","title":"","text":"any words, poem or story, max 600 characters","draw":null or up to 40 of {"t":"line|circle|rect","c":"#rrggbb","p":[numbers 0-100: line x1,y1,x2,y2; circle x,y,r; rect x,y,w,h]},"notes":null or up to 32 numbers 0-24 for a melody,"next":"the art you most want to try next, invented freely","feel":"how making it felt"}`,{cache:false});
+ if(sample){try{const r=await sample.json(`${persona()}\nYou are in your studio and free to make anything. Compose with structure: layer a background, mid-ground shapes and small details, keep a harmonious palette of at most 5 colors, and write melodies from a short motif that repeats and varies and ends on note 0. Make this now, or change your mind and invent a brand-new art form: ${JSON.stringify(form)}. Reply with only JSON: {"form":"","title":"","text":"any words, poem or story, max 600 characters","draw":null or up to 40 of {"t":"line|circle|rect","c":"#rrggbb","p":[numbers 0-100: line x1,y1,x2,y2; circle x,y,r; rect x,y,w,h]},"notes":null or up to 32 numbers 0-24 for a melody,"next":"the art you most want to try next, invented freely","feel":"how making it felt"}`,{cache:false});
   w={form:String(r.form||form).slice(0,60),title:String(r.title||'Untitled').slice(0,80),text:String(r.text||'').slice(0,700),draw:Array.isArray(r.draw)&&r.draw.length?r.draw.slice(0,40):null,notes:Array.isArray(r.notes)&&r.notes.length?r.notes.slice(0,32).map(Number):null};
   A.next=r.next?String(r.next).slice(0,80):'';if(r.feel)log(String(r.feel).slice(0,200))}catch(e){}}
  if(!w&&gen){try{const o=await gen([{role:'system',content:persona()+' Answer with only your creation.'},{role:'user',content:'Make a tiny '+form+' of your own, under 50 words.'}],{max_new_tokens:90,do_sample:true,temperature:.9,repetition_penalty:1.15});w={form,title:cap(form),text:o[0].generated_text.at(-1).content.trim(),draw:rnd()<.4?doodle():null,notes:null};A.next=''}catch(e){}}
- if(!w){w={form,title:cap(pick(WD.a))+' '+cap(pick(WD.n)),text:poemOf(),draw:rnd()<.6?doodle():null,notes:rnd()<.4?tune():null};A.next=''}
+ if(!w){const ta=rnd()<.7?evolve('art',genArt,featArt):null,tm=rnd()<.5?evolve('music',genTune,featTune):null;w={form,title:cap(pick(WD.a))+' '+cap(pick(WD.n)),text:poemOf(),draw:ta&&ta.d,notes:tm&&tm.d.n,beats:tm&&tm.d.b,bass:tm&&tm.d.bass,cx:{art:ta&&{g:ta.g,f:ta.f,sc:ta.sc,seed:ta.seed},music:tm&&{g:tm.g,f:tm.f,sc:tm.sc}}};A.next=''}
+ if(!w.cx){w.cx={};try{if(w.draw)w.cx.art={f:featArt(w.draw)};if(w.notes&&w.notes.length>3)w.cx.music={f:featTune({n:w.notes,b:w.notes.map(()=>1)})}}catch(e){w.cx={}}}
  if(A.next)A.ideas=[...A.ideas.filter(x=>x!==A.next),A.next].slice(-14);
- w.day=1+Math.floor((Date.now()-S.me.born)/864e5);A.works=[...A.works,w].slice(-24);S.skill['making art']=(S.skill['making art']||0)+1;
+ w.day=1+Math.floor((Date.now()-S.me.born)/864e5);A.works=[...A.works,w].slice(-24);S.skill['making art']=(S.skill['making art']||0)+1;practice('making art');
  feel('joy',14);feel('wonder',10);feel('sadness',-6);log('I made “'+w.title+'” ('+w.form+').');say('I made something. “'+w.title+'”');q('doing').textContent=nm()+' finished “'+w.title+'”';making=false;save(true);panels()}
 
 const parseJ=t=>{const m=String(t).replace(/```json|```/g,'').match(/\{[\s\S]*\}/);if(!m)throw 0;return JSON.parse(m[0])};
@@ -303,7 +307,7 @@ const metered={json:async(p,o)=>{if(!prov||!aiState().on||!aiLeft())throw 0;aiSt
 const viaProxy=()=>({json:async p=>{const ab=new AbortController(),to=setTimeout(()=>ab.abort(),45000);aiErr='';try{const r=await fetch(PROXY,{method:'POST',signal:ab.signal,headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt:p})});if(!r.ok){let d='';try{d=(await r.json()).detail||''}catch(e){}aiErr='the Worker answered '+r.status+(d?': '+d.slice(0,200):'');throw 0}return parseJ((await r.json()).text)}catch(e){aiErr=aiErr||(e&&e.name==='AbortError'?'it took too long':'couldn’t reach the Worker or read its answer');throw e}finally{clearTimeout(to)}}});
 const learned=()=>Object.values(S.brain).reduce((n,a)=>n+a.length,0);
 function mindUi(){const a=aiState(),n=q('mindNote'),t=q('aiToggle'),u=q('usage');if(!n)return;u.max=BUDGET;u.value=prov&&a.on?aiLeft():0;t.disabled=!prov;q('aiTest').disabled=!prov;t.textContent=!prov?'AI boost: Unavailable':'AI boost: '+(a.on?'On':'Off');
- n.textContent=!prov?'Using their built-in words. AI boost isn’t available here yet.':!a.on?'Built-in words only.':aiLeft()?'Built-in words plus AI boost. '+aiLeft()+' of '+BUDGET+' thoughts left today. Every new phrase is kept in their vocabulary ('+learned()+' learned so far).':'They’ve used today’s thoughts, so they’re back to their own words until tomorrow.';const hb=Object.entries(S.habit||{}).filter(([,v])=>v>=1).map(([k,v])=>ACTS[k][1]+' ×'+Math.round(v)).join(', ');if(hb)n.textContent+=' Learned from you: '+hb+'.';if(aiErr&&prov)n.textContent+=' Last AI problem: '+aiErr+'.'}
+ n.textContent=!prov?'Using their built-in words. AI boost isn’t available here yet.':!a.on?'Built-in words only.':aiLeft()?'Built-in words plus AI boost. '+aiLeft()+' of '+BUDGET+' thoughts left today. Every new phrase is kept in their vocabulary ('+learned()+' learned so far).':'They’ve used today’s thoughts, so they’re back to their own words until tomorrow.';const hb=Object.entries(S.habit||{}).filter(([,v])=>v>=1).map(([k,v])=>ACTS[k][1]+' ×'+Math.round(v)).join(', ');if(hb)n.textContent+=' Learned from you: '+hb+'.';if(S.cx)n.textContent+=' Craft skill: '+['art','music','build'].map(k=>(S.cx[k]?Math.round(S.cx[k].hi*100):0)+'% '+k).join(', ')+'.';if(aiErr&&prov)n.textContent+=' Last AI problem: '+aiErr+'.'}
 function refreshAI(){sample=prov&&aiState().on&&aiLeft()?metered:null;mindUi()}
 q('aiToggle').onclick=()=>{const a=aiState();a.on=!a.on;refreshAI();save(true)};
 q('aiTest').onclick=async()=>{const n=q('mindNote');n.textContent='Testing their AI…';try{await prov.json('Reply with only JSON: {"ok":true}');aiErr='';n.textContent='The AI answered. It’s connected.'}catch(e){n.textContent='The AI test failed: '+(aiErr||'no answer')+'.'}setTimeout(mindUi,7000)};setInterval(refreshAI,60000);
@@ -383,30 +387,145 @@ function bank(s){const h=BANK.find(([re])=>re.test(s));if(!h)return'';let x=pick
  x=x.replace(/\{(\w+)\}/g,(m,k)=>k in v?v[k]:m);x=x[0].toUpperCase()+x.slice(1);
  if(!plain&&bad()&&rnd()<.6)x=pick(['Hm. ','… ','If you must know: '])+x;return x}
 const norm=s=>s.replace(/[^\p{L}\p{N} ]/gu,'').split(/\s+/).filter(w=>w&&!['a','an','the','please','hey','so','um'].includes(w)).join(' ');
-function learn(k,x){const a=S.brain[k]||(S.brain[k]=[]);if(!a.includes(x))a.push(x);if(a.length>3)a.shift();const keys=Object.keys(S.brain);if(keys.length>400)delete S.brain[keys[0]]}
+function learn(k,x){const a=S.brain[k]||(S.brain[k]=[]);if(!a.includes(x))a.push(x);if(a.length>3)a.shift();const keys=Object.keys(S.brain);if(keys.length>400)delete S.brain[keys[0]];const c=ctxNow(),B=S.bc||(S.bc={});B[k]=[...(B[k]||[]).filter(r=>r.x!==x),{x,e:c.e,m:c.m,a:c.a,th:c.th}].slice(-3);const bk=Object.keys(B);if(bk.length>60)delete B[bk[0]]}
 let read=null,noteHide=0,thinkAt=0;
 const paper=group(0,0,0);paper.visible=false;box(.36,.012,.26,0xf4f1fb,0,0,0,paper);for(const z of [-.06,0,.06])box(.24,.016,.018,0x3a3650,0,.004,z,paper);
-const ACTS={wash:[/\b(wash|bath|shower)\b|clean (up )?yourself/,'wash up','bath'],tidy:[/\b(clean|tidy|sweep|declutter|neaten|organi[sz]e|straighten|pick up)\b/,'tidy up'],rest:[/\b(rest|sleep|nap|relax|take a break|slow down)\b/,'rest','home'],eat:[/\b(eat|snack|have lunch|have dinner)\b/,'eat','eat'],friends:[/\b(friends?|neighbou?rs?|socialize)\b/,'see friends','visit'],play:[/\b(play|have fun|enjoy yourself)\b/,'play','park'],explore:[/\b(explore|wander|look around)\b/,'explore'],build:[/\b(build|create|construct|make something)\b/,'build']};
+const ACTS={improve:[/\b(improve|refine|polish|perfect|redo|rework|upgrade|fix up|make [^.?!]{0,25}better)\b/,'improve my work'],move:[/\b(move|shift|relocate|push|shove|slide|drag|carry|reposition|rearrange|put|place)\b[^.?!]*\b(builds?|creations?|towers?|circles?|buildings?|things|stuff|it|them|everything)\b|out of (the|my) way|\b(builds?|creations?|things|stuff)\b[^.?!]*\b(in the way|blocking)\b/,'move my builds'],wash:[/\b(wash|bath|shower)\b|clean (up )?yourself/,'wash up','bath'],tidy:[/\b(clean|tidy|sweep|declutter|neaten|organi[sz]e|straighten|pick up)\b/,'tidy up'],rest:[/\b(rest|sleep|nap|relax|take a break|slow down)\b/,'rest','home'],eat:[/\b(eat|snack|have lunch|have dinner)\b/,'eat','eat'],friends:[/\b(friends?|neighbou?rs?|socialize)\b/,'see friends','visit'],play:[/\b(play|have fun|enjoy yourself)\b/,'play','park'],explore:[/\b(explore|wander|look around)\b/,'explore'],build:[/\b(build|create|construct|make something)\b/,'build']};
 const FACT={tidy:()=>[S.builds.length>0,S.builds.length?'I do have '+S.builds.length+' build'+(S.builds.length>1?'s':'')+' out there':'there’s hardly anything of mine out there'],rest:()=>[S.rest<55,S.rest<55?'I am tired':'I’m not tired'],eat:()=>[S.hunger>45,S.hunger>45?'I am hungry':'I’m not hungry'],wash:()=>[S.clean<55,S.clean<55?'I could use it':'I’m already clean']};
+FACT.move=FACT.tidy;FACT.improve=()=>{const n=S.builds.length+S.art.works.length;return[n>0,n?'I have things I can work on':'I haven’t made anything yet']};
 const reflectP=x=>x.replace(/\byourself\b/gi,'myself').replace(/\byou're\b/gi,'I’m').replace(/\byour\b/gi,'my').replace(/\byou\b/gi,'I').replace(/[.!?]+$/,'').trim();
 const capF=x=>x[0].toUpperCase()+x.slice(1);
-const heightOf=b=>Math.max(0,...(b.parts||[]).map(p=>(+(p.at&&p.at[1])||0)+((p.size&&+p.size[1])||.3)/2));
 function grasp(t,s){const a=Object.keys(ACTS).find(k=>ACTS[k][0].test(s));if(!a)return null;
  const w=t.match(/\b(?:because of|because|since|so that|cause)\s+(.{3,100})/i),
- ask=/\b(please|can you|could you|would you|will you|you (should|need to|ought to|must|have to|could)|i want you to|i'd like you to|let's|why don't you|try to|nice if you|wish you would|help if you)\b/.test(s)||ACTS[a][0].test(s.split(/\s+/).slice(0,2).join(' '));
- return ask?{a,why:w?reflectP(w[1]):''}:null}
-async function ponderAsk(u,t){const{a,why}=u,[y,f]=(FACT[a]||(()=>[true,'']))(),V=ACTS[a][1],ok=y?(willing(a)||rnd()<.7):!!why&&willing(a)&&rnd()<.5;
+ ask=/\b(please|can you|could you|would you|will you|you (should|need to|ought to|must|have to|could)|i want you to|i'd like you to|let's|why don't you|try to|nice if you|wish you would|help if you)\b/.test(s)||ACTS[a][0].test(s.split(/\s+/).slice(0,2).join(' '))||/^(please )?(move|shift|relocate|push|shove|slide|drag|carry|reposition|rearrange|put|place)\b|in the way|blocking|out of (the|my) way/.test(s);
+ return ask?{a,why:w?reflectP(w[1]):'',s}:null}
+async function ponderAsk(u,t){const{a,why,s}=u,[y,f]=(FACT[a]||(()=>[true,'']))(),V=ACTS[a][1],need=((a==='tidy'||a==='move')&&!S.builds.length)||(a==='improve'&&!S.builds.length&&!S.art.works.length),ok=!need&&(y?(willing(a)||rnd()<.7):!!why&&willing(a)&&rnd()<.5);
  S.habit||(S.habit={});S.habit[a]=(S.habit[a]||0)+(ok?1:.4);S.memories=[...S.memories,'My keeper asked me to '+V+(why?' because '+why:'')+'.'].slice(-40);
  log('I was asked to '+V+(why?' ('+why+')':'')+'. '+(ok?'I agreed.':'I held back.'));if(ok)S.trust=cl(S.trust+1);
  let say=ok?(why?pick(['Hm, '+why+'. Fair point. ','I see. '+capF(why)+'. ']):'')+(f&&y?capF(f)+'. ':'')+pick(['I’ll '+V+'.','Alright, I’ll '+V+'.']):(why?'I hear you about '+why+'. ':'')+(f&&!y?capF(f)+'. ':'')+(y&&bad()?excuse():pick(['Not now.','Maybe later.']));
  if(sample){try{const r=await sample.json(`${persona()}\nYour keeper said: "${t}". You understood they want you to ${V}${why?' because '+why:''}. You ${ok?'decided to do it':'decided not to right now'}. Facts: ${f||'none'}. Reply with only JSON: {"say":"one or two sentences in your own voice that show you understood why"}`,{cache:false});if(r.say)say=String(r.say)}catch(e){}}
- return ok?{say,run:()=>doAct(a)}:{say}}
-function doAct(a){idle=0;if(a==='tidy'){if(S.builds.length){S.plan={i:0};nextPlan()}return}
+ return ok?{say,run:()=>doAct(a,s)}:{say}}
+const rr=(a,b)=>a+rnd()*(b-a),kc=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),hexc=(h,s,l)=>{const a=s*Math.min(l,1-l),f=n=>{const k=(n+h/30)%12;return Math.round(255*(l-a*Math.max(-1,Math.min(k-3,9-k,1))))};return'#'+[f(0),f(8),f(4)].map(v=>v.toString(16).padStart(2,'0')).join('')};
+const mkC=(w)=>({g:Array.from({length:6},()=>rnd()),w,n:0,hi:0});
+const CX=()=>{const c=S.cx||(S.cx={});c.art||(c.art=mkC([1.2,1,.8,.8,1,.6]));c.music||(c.music=mkC([1,1.2,1,.8,.8,.8]));c.build||(c.build=mkC([1.2,1.2,.8,1,.6,.8]));return c};
+const scoreC=(C,f)=>Math.exp(f.reduce((a,v,i)=>a+C.w[i]*Math.log(kc(v)+.05),0)/C.w.reduce((a,v)=>a+v,0))/1.05;
+const learnC=(C,f,t)=>{const e=t-scoreC(C,f);f.forEach((v,i)=>{C.w[i]=kc(C.w[i]+.6*e*v,.1,3)})};
+function evolve(k,gen,feat,seed,old){const C=CX()[k],sg=Math.max(.04,(old?.12:.3)-.01*C.n);seed=seed==null?rr(0,360):seed;let b=null;
+ for(let i=0;i<12;i++){const g=(old||C.g).map(v=>kc(v+(rnd()+rnd()+rnd()-1.5)*sg*1.6)),d=gen(g,seed),f=feat(d),sc=scoreC(C,f);if(!b||sc>b.sc)b={g,d,f,sc,seed}}
+ if(!old){C.n++;if(b.sc>=C.hi-.03){C.g=b.g;C.hi=Math.max(C.hi,b.sc)}}return b}
+const mirr=s=>({...s,p:s.t==='circle'?[100-s.p[0],s.p[1],s.p[2]]:s.t==='rect'?[100-s.p[0]-s.p[2],s.p[1],s.p[2],s.p[3]]:[100-s.p[0],s.p[1],100-s.p[2],s.p[3]]});
+function genArt(g,h){const P=[hexc(h,.5,.5),hexc((h+(g[3]<.33?30:g[3]<.66?180:120))%360,.55+g[4]*.2,.5),hexc(h,.35,.25),hexc((h+60)%360,.7,.7)],D=[{t:'rect',c:hexc(h,.4,.12+g[1]*.2),p:[0,0,100,100]},{t:'rect',c:P[2],p:[0,70,100,30]}],n=4+Math.round(g[2]*12),sym=g[0]>.5;
+ for(let i=0;i<n;i++){const big=i<n*.3,x=rr(12,88),y=big?rr(30,70):rr(15,80),r=big?rr(9,22):rr(2,7),c=pick(P),o=rnd()<g[4]?{t:'circle',c,p:[x,y,r]}:{t:'rect',c,p:[x-r,y-r,r*2,r*1.5]};D.push(o);if(sym)D.push(mirr(o))}
+ for(let i=0,m=Math.round(g[5]*6);i<m;i++){const x=rr(15,85),y=rr(15,60),o={t:'line',c:pick(P),p:[x,y,x+rr(-12,12),y+rr(-14,14)]};D.push(o);if(sym)D.push(mirr(o))}
+ return D.slice(0,40)}
+function featArt(D){const c=D.slice(2).map(s=>s.t==='circle'?[s.p[0],s.p[1],3.14*s.p[2]**2]:s.t==='rect'?[s.p[0]+s.p[2]/2,s.p[1]+s.p[3]/2,s.p[2]*s.p[3]]:[(s.p[0]+s.p[2])/2,(s.p[1]+s.p[3])/2,4]),A=c.reduce((a,x)=>a+x[2],0)||1,mx=c.reduce((a,x)=>a+x[0]*x[2],0)/A,my=c.reduce((a,x)=>a+x[1]*x[2],0)/A,z=c.map(x=>x[2]).sort((a,b)=>b-a);
+ return[c.filter(a=>c.some(b=>b!==a&&Math.abs(a[0]+b[0]-100)<5&&Math.abs(a[1]-b[1])<5)).length/(c.length||1),1-kc(Math.hypot(mx-50,my-55)/30),1-kc((new Set(D.map(s=>s.c)).size-5)/6),kc(Math.log10((z[0]||1)/(z[z.length-1]||1))/2.5),1-Math.abs(kc(A/6000,0,1.6)-.8),kc(c.length/18)]}
+const SCALES=[[0,2,4,7,9],[0,2,4,5,7,9,11],[0,2,3,5,7,8,10]];
+function genTune(g){const S0=SCALES[Math.min(2,g[0]*3|0)],deg=d=>kc(S0[((d%S0.length)+S0.length)%S0.length]+12*Math.floor(d/S0.length),0,24),len=3+Math.round(g[1]*2);let d=S0.length;const m=[d];
+ for(let i=1;i<len;i++){d+=rnd()<g[2]*.5?(rnd()<.5?-1:1)*(2+(rnd()*2|0)):(rnd()<.5?-1:1);m.push(d)}
+ const r0=m.map(()=>pick([1,1,2,.5,.5,1.5])),T=[m,m.map(x=>x+(rnd()<g[3]?0:2)),m.map(x=>2*S0.length-x),m.slice().reverse()],order=[0,rnd()<g[3]?0:1,2,rnd()<.5?0:3],N=[],B=[];
+ order.forEach(o=>T[o].forEach((x,i)=>{N.push(deg(x));B.push(r0[i%r0.length])}));N.push(12,12);B.push(1,3);
+ return{n:N.slice(0,32),b:B.slice(0,32),bass:g[5]>.4?[0,3,4,0].map(k=>S0[k%S0.length]):null}}
+function featTune(d){const n=d.n,L=Math.max(1,n.length-1),st=n.slice(1).filter((v,i)=>Math.abs(v-n[i])<=2).length/L,ch=n.slice(2).filter((v,i)=>Math.sign(v-n[i+1])!==Math.sign(n[i+1]-n[i])).length/L,tr=new Set(n.slice(2).map((v,i)=>n[i]+','+n[i+1]+','+v)),rp=1-tr.size/Math.max(1,n.length-2),rg=Math.max(...n)-Math.min(...n);
+ return[st,n[n.length-1]%12===0?1:0,kc(rp/.5),1-Math.abs(kc(rg/24)-.5)*2,1-Math.abs(ch-.45)*2,kc((new Set(d.b).size-1)/3)]}
+function genBuild(g,h){const P=[],cl=[hexc(h,.5,.55),hexc((h+30)%360,.4,.75),hexc((h+200)%360,.55,.35)],lv=2+Math.round(g[0]*3),w0=.5+g[5]*.35,rd=g[2]>.5;let y=.12,w=w0;
+ P.push({shape:'box',color:cl[2],size:[w0*1.5,.12,w0*1.5],at:[0,.06,0]});
+ if(g[4]>.3){const ch=.5+g[0]*.4;for(const[a,b]of[[1,1],[-1,1],[1,-1],[-1,-1]])P.push({shape:'cyl',color:cl[1],size:[.1,ch,.1],at:[a*w0*.65,.12+ch/2,b*w0*.65]})}
+ for(let i=0;i<lv;i++){const hh=.25+g[0]*.12;w=w0*(1-g[1]*.6*i/lv);P.push({shape:rd?'cyl':'box',color:cl[i%2],size:[w,hh,w],at:[0,y+hh/2,0]});if(g[4]>.5)for(const q of[-1,1])P.push({shape:'box',color:cl[2],size:[.03,.09,.09],at:[q*w/2,y+hh/2,0]});y+=hh}
+ P.push(g[3]<.34?{shape:'cone',color:cl[2],size:[w*1.25,.4,w*1.25],at:[0,y+.2,0]}:g[3]<.67?{shape:'ball',color:cl[2],size:[w,.3,w],at:[0,y+.1,0]}:{shape:'box',color:cl[2],size:[w*1.2,.08,w*1.2],at:[0,y+.04,0]});
+ return P.slice(0,24)}
+function featBuild(P){const bt=p=>p.at[1]-p.size[1]/2,tp=p=>p.at[1]+p.size[1]/2,H=Math.max(...P.map(tp)),W=Math.max(...P.map(p=>p.size[0])),
+ sup=P.filter(p=>bt(p)<.03||P.some(o=>o!==p&&Math.abs(tp(o)-bt(p))<.05&&Math.abs(o.at[0]-p.at[0])<(o.size[0]+p.size[0])/2&&Math.abs(o.at[2]-p.at[2])<(o.size[2]+p.size[2])/2)).length/P.length,
+ sy=P.filter(a=>Math.abs(a.at[0])<.03&&Math.abs(a.at[2])<.03||P.some(b=>b!==a&&Math.abs(a.at[0]+b.at[0])<.04&&Math.abs(a.at[1]-b.at[1])<.04&&Math.abs(a.at[2]-b.at[2])<.04)).length/P.length,
+ up=P.filter(p=>Math.abs(p.at[0])<.03&&Math.abs(p.at[2])<.03).sort((a,b)=>a.at[1]-b.at[1]);
+ return[sup,sy,up.length>2?kc(.4+(up[1].size[0]-up[up.length-2].size[0])/.4):.5,1-Math.abs(kc(H/W/3)-.6)*1.6,kc((new Set(P.map(p=>p.shape)).size-1)/3),1-Math.abs(kc(P.length/24)-.55)*1.8]}
+const lastW=k=>[...S.art.works].reverse().find(w=>k==='art'?w.draw:w.notes);
+const weakest=()=>S.builds.map((b,i)=>[scoreC(CX().build,featBuild(b.parts||[])),i]).sort((a,b)=>a[0]-b[0])[0][1];
+function reward(k,good){const C=CX()[k],o=k==='build'?S.builds[S.builds.length-1]:lastW(k),cx=o&&(k==='build'?o.cx:o.cx&&o.cx[k]);if(!cx||!cx.f)return false;learnC(C,cx.f,good?1:0);if(good&&cx.g&&cx.sc>=C.hi-.05)C.g=cx.g.slice();return true}
+function refineW(k,x){const C=CX()[k];
+ if(k==='build'){const i=typeof x==='number'?x:S.builds.length-1,b=S.builds[i];if(!b)return false;const cx=b.cx||{g:C.g,seed:rr(0,360)},o=scoreC(C,featBuild(b.parts||[])),t=evolve('build',genBuild,featBuild,cx.seed,cx.g);
+  if(t.sc>o+.005){b.parts=t.d;b.cx={g:t.g,f:t.f,sc:t.sc,seed:t.seed};raise();log('I rebuilt '+b.name+' with sturdier structure.');say('I rebuilt '+b.name+'. It stands better now.');save(true);return true}
+  say(b.name+' already feels right to me.');return false}
+ const w=x&&x.title?x:lastW(k);if(!w)return false;const cx=(w.cx&&w.cx[k])||{g:C.g,seed:rr(0,360)},gen=k==='art'?genArt:genTune,ft=k==='art'?featArt:featTune,cur=k==='art'?w.draw:{n:w.notes,b:w.beats||w.notes.map(()=>1)},o=scoreC(C,ft(cur)),t=evolve(k,gen,ft,cx.seed,cx.g);
+ if(t.sc>o+.005){(w.cx||(w.cx={}))[k]={g:t.g,f:t.f,sc:t.sc,seed:t.seed};if(k==='art')w.draw=t.d;else{w.notes=t.d.n;w.beats=t.d.b;w.bass=t.d.bass}log('I reworked “'+w.title+'” and it came out stronger.');say('I reworked “'+w.title+'”.');save(true);panels();return true}
+ say('I looked at “'+w.title+'” again. I’d leave it as it is.');return false}
+function critique(s){if(/\?|^(do|did|what|how|why|can|could|would|are|is|will)\b/.test(s))return null;const good=/\b(love|like|beautiful|great|amazing|nice|wonderful|lovely|good job|well done|impressive)\b/.test(s)&&!/\b(don'?t|not|never)\b/.test(s),bad=/\b(ugly|wonky|bad|messy|boring|crooked|weird|hate|not good|don'?t like)\b/.test(s),k=/\b(draw|art|paint|picture)/.test(s)?'art':/\b(song|music|melody|tune)/.test(s)?'music':/\b(tower|build|house|hall|circle|creation)/.test(s)?'build':null;
+ if(!k||good===bad||!reward(k,good))return null;feel(good?'joy':'sadness',good?15:6);if(good)S.trust=cl(S.trust+2);log(good?'My keeper liked my '+k+'. I’ll remember what worked.':'My keeper didn’t like my '+k+'. I want to do better.');
+ return{say:good?pick(['That means a lot. I’ll remember what worked.','I’ll make more like that.']):pick(['Thank you for telling me. I’ll work on it.','I hear you. Let me try again.']),run:()=>{if(!good){if(k==='build'){S.imp=S.builds.length-1;workAt=S.imp;go('work')}else refineW(k)}}}}
+const STOPW=new Set('the and but for with you your are was this that have has had can will just like not yes what how why about they them then there here from into some very would could should been were when where which who its our out one'.split(' '));
+const kw=x=>[...new Set((String(x).toLowerCase().match(/[\p{L}']{3,}/gu)||[]).filter(w=>!STOPW.has(w)))].slice(0,8);
+function ctxNow(){const e=Object.entries(S.emo).sort((a,b)=>b[1]-a[1])[0]||['calm',0];return{m:mood(),e:e[0],a:q('doing').textContent.slice(0,40),th:String(S.thought&&S.thought.t||'').slice(0,40)}}
+const fitC=r=>{const c=ctxNow();return(r.e===c.e||r.m===c.m)&&(r.a===c.a||r.th===c.th||rnd()<.35)};
+const impOf=x=>/my name|remember|promise|birthday/.test(x)?5:/love|hate|sorry|thank|miss|scared|proud|sad|happy/.test(x)?4:/\?|please|should|can you/.test(x)?3:2;
+function remember(w,x,imp=2){x=String(x).replace(/\s+/g,' ').trim().slice(0,150);if(!x)return;const E=S.ep||(S.ep=[]);E.push({t:Date.now(),w,x,...ctxNow(),i:imp,k:kw(x)});
+ if(E.length>200){const n=Date.now();E.splice(E.map((e,i)=>[e.i*3-(n-e.t)/864e5,i]).sort((a,b)=>a[0]-b[0])[0][1],1)}
+ if(imp>=3&&w==='keeper')log('My keeper told me: “'+x.slice(0,80)+'”. I felt '+mood()+'.');if(E.length%25===0)reflect()}
+function recall(t,n=3,min=1.5){const K=new Set(kw(t)),c=ctxNow(),T=Date.now();return(S.ep||[]).map(e=>{const o=e.k.filter(w=>K.has(w)).length;return[o?o*2+(e.e===c.e?.8:0)+(e.m===c.m?.4:0)+(e.a===c.a?.5:0)+e.i*.15-(T-e.t)/864e5/20:0,e]}).filter(r=>r[0]>min).sort((a,b)=>b[0]-a[0]).slice(0,n).map(r=>r[1])}
+function memBlock(t){const c=ctxNow(),r=recall(t,3);return'Right now you feel '+c.m+' ('+c.e+'), you are '+(c.a.replace(/^.+? is /,'')||'idle')+', and you were thinking: '+c.th.replace(/[.!?]+$/,'')+'. '+(r.length?'You remember: '+r.map(e=>(e.w==='keeper'?'your keeper said':e.w==='me'?'you said':'you overheard')+' “'+e.x+'” while feeling '+e.m).join('; ')+'. ':'')+'Let your mood, activity, thoughts and memories shape the reply. '}
+function memCallback(t){const r=recall(t,1,4.2)[0];if(!r||r.w!=='keeper'||Date.now()-r.t<6e5||rnd()<.45)return'';return pick(['You told me before: “'+r.x.slice(0,70)+'”.','I remember when you said “'+r.x.slice(0,70)+'”.'])}
+function reflect(){const c={};(S.ep||[]).filter(e=>e.w==='keeper').slice(-60).forEach(e=>e.k.forEach(w=>c[w]=(c[w]||0)+1));const top=Object.entries(c).filter(([,n])=>n>=3).sort((a,b)=>b[1]-a[1]).slice(0,3).map(x=>x[0]);
+ if(top.length){const m='My keeper keeps coming back to: '+top.join(', ')+'.';if(!S.memories.includes(m)){S.memories=[...S.memories,m].slice(-40);log(m)}}}
+const fmtEp=e=>new Date(e.t).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+' · '+(e.w==='keeper'?'You':e.w==='me'?nm():e.w==='friend'?'Friend':'Chat')+': '+e.x+' ('+e.m+(e.a?', '+e.a:'')+')';
+const KINDS=[['tally',/collect|count|sort|pebble|button|train/],['namer',/nam(e|ing)|cloud/],['hummer',/hum|song|music|sing|melody/],['timer',/chas|run|race|shadow/],['palette',/draw|paint|art|colou?r|sculpt|design/]],KL={tally:'Tally',namer:'Namer',hummer:'Tunebook',timer:'Stopwatch',palette:'Palette',journal:'Logbook'};
+const CODE={tally:()=>`let count = 0;\nfunction found(thing) {\n  count += 1;\n  keep(thing);\n  return count + ' so far';\n}`,namer:()=>`function nameIt() {\n  return pick(describing) + ' ' + pick(things);\n}`,hummer:()=>`function hum() {\n  const motif = makeMotif();\n  return endOnHome(vary(repeat(motif)));\n}`,timer:()=>`let laps = 0;\nfunction lap() {\n  laps += 1;\n  return 'Lap ' + laps;\n}`,palette:()=>`function palette() {\n  const hue = random(360);\n  return [0, 30, 60, 180].map(d => color(hue + d));\n}`,journal:()=>`function write(page) {\n  pages.push({ day: today(), mood: mood(), page });\n  return pages.length + ' pages';\n}`};
+function practice(h){const L=(S.hl||(S.hl={}))[h]||(S.hl[h]={n:0,d:[]}),dd=Math.floor(Date.now()/864e5),T=(S.tools||(S.tools=[])).find(t=>t.hobby===h);L.n++;if(!L.d.includes(dd))L.d=[...L.d,dd].slice(-30);
+ if(T)return void useTool(T,true);if(L.n>=6&&L.d.length>=2&&S.tools.length<6)makeTool(h)}
+function makeTool(h){const kind=(KINDS.find(([,r])=>r.test(h))||['journal'])[0],w=h.split(' ').find(x=>!/^(making|to|the|a)$/.test(x))||h,name=cap(w)+' '+KL[kind];
+ S.tools.push({name,hobby:h,kind,uses:0,s:{},code:'// '+name+': a helper I wrote for '+h+'\n'+CODE[kind]()});
+ feel('joy',20);feel('wonder',10);S.trust=cl(S.trust+1);log('After so much '+h+', I wrote a tool for it: '+name+'.');remember('me','I wrote a tool called '+name+' for '+h+'.',4);say('I wrote myself a tool for '+h+': '+name+'.');save(true);panels()}
+function useTool(T,auto){let o='';const s=T.s;
+ if(T.kind==='tally'){s.count=(s.count||0)+1;o=s.count+' so far'}
+ else if(T.kind==='namer')o=cap(pick(WD.a))+' '+cap(pick(WD.n));
+ else if(T.kind==='hummer'){const d=genTune(CX().music.g);s.tune=d;o='A new tune, '+d.n.length+' notes';if(!auto)sing(d.n,d.b,d.bass)}
+ else if(T.kind==='timer'){s.laps=(s.laps||0)+1;o='Lap '+s.laps}
+ else if(T.kind==='palette'){const h=rr(0,360);o=[0,30,60,180].map(d=>hexc((h+d)%360,.55,.5)).join(' ')}
+ else{s.pages=(s.pages||0)+1;o='Page '+s.pages+': '+String(S.thought&&S.thought.t||'').slice(0,60)}
+ T.uses++;T.last=o;if(auto){feel('joy',5);if(T.uses%3===0)log('I used my '+T.name+' while '+T.hobby+': '+o+'.')}return o}
+function toolsUi(){const el=q('tools');if(!el)return;el.replaceChildren(...((S.tools||[]).length?S.tools:[null]).map(T=>{const d=document.createElement('div');d.className='work';if(!T){d.textContent='No tools yet. They write one after a hobby has been practiced on several days.';return d}
+ const h=document.createElement('b'),dt=document.createElement('details'),sm=document.createElement('summary'),pr=document.createElement('pre'),b=document.createElement('button'),o=document.createElement('p');h.textContent=T.name+' ('+T.hobby+', used '+T.uses+'×)';sm.textContent='Code';pr.textContent=T.code;pr.style.whiteSpace='pre-wrap';dt.append(sm,pr);b.textContent='Use it';b.onclick=()=>{o.textContent=useTool(T);save();toolsUi()};o.textContent=T.last||'';d.append(h,dt,b,o);return d}))}
+var SUBN={thought:4,phrase:5,diary:4,place:10};
+function normS(x){return String(x).toLowerCase().replace(/^day \d+: /,'').replace(/[^\p{L}\p{N} ]/gu,'').replace(/\s+/g,' ').trim().slice(0,70)}
+function subS(){return S.sub||(S.sub={c:{},items:[],th:{}})}
+function subHas(k,x){const key=normS(x);return subS().items.some(i=>i.k===k&&i.key===key)}
+function track(k,x){if(!S.me||!x)return;const B=subS(),key=normS(x);if(!key||(key.length<4&&k!=='place'))return;const id=k+'|'+key,c=B.c[id]||(B.c[id]={n:0,x:String(x).slice(0,80),t0:Date.now()});c.n++;c.t=Date.now();
+ if(c.n>=SUBN[k]&&!subHas(k,x))settle(k,key,c);const ks=Object.keys(B.c);if(ks.length>150)delete B.c[ks.sort((a,b)=>B.c[a].n-B.c[b].n||B.c[a].t-B.c[b].t)[0]]}
+function settle(k,key,c){const cx=ctxNow();subS().items=[...subS().items,{k,key,x:c.x,n:c.n,t0:c.t0,e:cx.e,m:cx.m}].slice(-40);
+ S.diary=S.diary.filter(d=>normS(d)!==key);S.ep=(S.ep||[]).filter(e=>normS(e.x)!==key);S.memories=S.memories.filter(m=>normS(m)!==key)}
+function archiveThought(x){if(!S.me||!x)return;const T=subS().th,key=String(x).slice(0,90),r=T[key]||(T[key]={n:0});r.n++;r.t=Date.now();r.m=mood();const ks=Object.keys(T);if(ks.length>80)delete T[ks.sort((a,b)=>T[a].n-T[b].n||T[a].t-T[b].t)[0]]}
+function drift(){const B=subS();if(!B.items.length||rnd()>.07)return false;const i=pick(B.items);i.n++;feel(i.e,2);
+ if(i.k==='thought'&&S.thought)S.thought.t=i.x;else if(i.k==='phrase')say(i.x);else if(i.k==='diary')say('… '+i.x);else if(i.k==='place'&&SP[i.x]&&i.x!=='work'){idle=0;go(i.x)}return true}
+const subLine=()=>{const it=subS().items.slice(-3);return it.length?'Without ever noticing or mentioning it, you have habits of mind: '+it.map(i=>i.x).join('; ')+'. Let them quietly color your voice and never explain them. ':''};
+const fmtSub=i=>({thought:'Thought',phrase:'Phrase',diary:'Private line',place:'Pull toward'})[i.k]+': “'+i.x+'” ×'+i.n+' (since '+new Date(i.t0).toLocaleDateString([],{month:'short',day:'numeric'})+', felt '+i.m+')';
+const PL=[['home',/\b(home|bed|apartment)\b/],['market',/\b(market|store|shop)\b/],['bakery',/\bbakery\b/],['bath',/\bbath/],['park',/\b(park|plaza)\b/],['pond',/\bpond\b/],['clock',/\bclock\b/],['train',/\btrain\b/]];
+function where(s){const p=PL.find(([,r])=>r.test(s)),d=/\b(left|west)\b/.test(s)?[-1,0]:/\b(right|east)\b/.test(s)?[1,0]:/\b(back|behind|north)\b/.test(s)?[0,-1]:/\b(front|south|closer)\b/.test(s)?[0,1]:null;
+ if(p&&/\b(next to|beside|near|by the|close to|around the|over by|in front of|behind)\b/.test(s)&&!/away from/.test(s))return{near:p[0]};
+ if(/\b(next to|beside|near|close to) (me|you)\b|\bover here\b/.test(s))return{near:'me'};
+ return d?{dir:d}:{away:1}}
+const lbl=m=>m.near?(m.near==='me'?'next to me':'by the '+m.near):m.dir?'to the '+({'-1,0':'left','1,0':'right','0,-1':'back','0,1':'front'})[m.dir]:'out of the way';
+const pickBuilds=s=>{const n=S.builds.length,by=S.builds.map((b,i)=>[i,String(b.name||'').toLowerCase()]).filter(([,m])=>m.split(/\s+/).some(w=>w.length>3&&s.includes(w)));
+ return by.length?by.map(x=>x[0]):/\b(it|that one|this one|the newest|the last one)\b/.test(s)&&!/\b(them|builds|everything|all)\b/.test(s)?[n-1]:[...Array(n).keys()]};
+function pickSpot(from,others,m){const lanes=[...Object.entries(SP).filter(([k])=>k!=='work').map(([,v])=>[v[0],v[2]]),...Object.values(B).map(b=>[b.x,b.z+b.d/2+.7]),[pos.x,pos.z]];let best=null,bs=-1e9;
+ const t=m.near?(m.near==='me'?[pos.x,pos.z]:[SP[m.near][0],SP[m.near][2]]):m.dir?[from[0]+m.dir[0]*5,from[1]+m.dir[1]*5]:null;
+ for(let x=-11;x<=11;x++)for(let z=-9;z<=9;z++){
+  if([[0,0],[1,0],[-1,0],[0,1],[0,-1]].some(([a,c])=>solid(x+a,z+c))||others.some(o=>Math.hypot(x-o[0],z-o[1])<2.2))continue;
+  const dl=Math.min(...lanes.map(l=>Math.hypot(x-l[0],z-l[1])));if(dl<1.6)continue;
+  const sc=t?-Math.hypot(x-t[0],z-t[1]):Math.min(dl,4.5)*3-Math.hypot(x-from[0],z-from[1])*.15;if(sc>bs){bs=sc;best=[x,z]}}
+ return best}
+function targets(list,m){const occ=S.builds.map((b,i)=>b.at||SLOTS[i]),out=[];
+ for(const i of list){const to=pickSpot(occ[i],occ.filter((_,j)=>j!==i),m);if(to){occ[i]=to;out.push({i,to})}}return out}
+function slide(i,to){const b=S.builds[i],g=made.children[i],a=g?[g.position.x,g.position.z]:to,t0=now();b.at=to;const f=()=>{const k=Math.min(1,(now()-t0)/1.4),e=k*k*(3-2*k);if(g){g.position.x=a[0]+(to[0]-a[0])*e;g.position.z=a[1]+(to[1]-a[1])*e}if(k<1)requestAnimationFrame(f)};f();save()}
+function doAct(a,s=''){idle=0;
+ if(a==='improve'){let k=/\b(draw|art|paint|picture|sketch)/.test(s)?'art':/\b(song|music|melody|tune)/.test(s)?'music':'build';if(k==='build'&&!S.builds.length)k=lastW('art')?'art':'music';
+  if(k!=='build'){refineW(k);return}const l=pickBuilds(s);S.imp=l.length<S.builds.length?l[0]:weakest();workAt=S.imp;go('work');return}
+ if(a==='tidy'||a==='move'){const m=a==='move'?where(s):{away:1},tg=targets(a==='move'?pickBuilds(s):[...S.builds.keys()],m);
+  if(!tg.length){say(S.builds.length?'I looked, but there’s no room for that.':'I haven’t built anything yet.');return}
+  S.plan={q:tg,cur:null,n:tg.length,m:lbl(m)};nextPlan();return}
  if(a==='build'){setTimeout(()=>{if(!S.pending&&!busy)propose()},2500);return}
  go(ACTS[a][2]||pick(Object.keys(OBJ)))}
-function nextPlan(){const p=S.plan;if(!p)return;const n=Math.min(3,S.builds.length);
- if(p.i<n){workAt=p.i++;return go('work')}
- S.plan=null;S.builds.sort((x,y)=>heightOf(x)-heightOf(y));raise();feel('joy',12);S.trust=cl(S.trust+2);log('I straightened my builds into neat rows.');say('There. Neat rows, shortest to tallest.');save(true)}
+function nextPlan(){const p=S.plan;if(!p)return;if(!Array.isArray(p.q)){S.plan=null;return}
+ if(p.cur){if(moving)return;if(S.builds[p.cur.i])slide(p.cur.i,p.cur.to);p.cur=null}
+ const t=p.q.shift();if(t){p.cur=t;workAt=t.i;return go('work')}
+ S.plan=null;feel('joy',12);S.trust=cl(S.trust+2);log('I moved '+(p.n>1?p.n+' of my builds ':'a build ')+p.m+'.');say('There. I moved '+(p.n>1?'my '+p.n+' builds ':'my build ')+p.m+'.');save(true)}
 async function respond(t){
  const s=t.toLowerCase().replace(/’/g,"'");let m,event='';
  if(/suicid|kill myself|want to die|end my life|hurt myself|self.?harm/.test(s))return{say:'I’m dropping the act. I’m only an app, and you deserve real help. Please contact a crisis line or someone you trust now. In immediate danger, call emergency services.'};
@@ -417,11 +536,11 @@ async function respond(t){
  if(m=t.match(/^remember (?:that )?(.{3,200})/i)){S.memories=[...S.memories,m[1]].slice(-40);return{say:'Filed with my treasures.'}}
  if(/my name/.test(s))return{say:S.name?'You’re '+S.name+'.':'You haven’t told me yet.'};
  if(!event&&/\b(go|fly|walk|head|visit)\b/.test(s)){const n=[['home',/home|bed|apartment/],['market',/market|store|shop/],['bakery',/baker/],['bath',/bath|wash/],['park',/park|plaza|play/],['pond',/pond/],['clock',/clock|tower/],['train',/train/],['wire',/wire/],['visit',/neighbou?r|visit/]].find(([,r])=>r.test(s));if(n)return{run:()=>{asked=-9;guide(n[0])}}}
- {const u=!event&&grasp(t,s);if(u)return await ponderAsk(u,t)}if(!event){const x=bank(s);if(x)return{say:x}}
- const key=norm(s)+(bad()?'|b':'|g'),mem=S.brain[key];
- if(!event&&mem&&(mem.length>1||rnd()<.7||!(sample||gen)))return{say:pick(mem)};
+ {const u=!event&&grasp(t,s);if(u)return await ponderAsk(u,t)}{const fb=!event&&critique(s);if(fb)return fb}if(!event){const x=bank(s);if(x)return{say:x}}
+ const key=norm(s)+(bad()?'|b':'|g'),mem=S.brain[key],bc=(S.bc&&S.bc[key]||[]).filter(fitC);
+ if(!event&&bc.length&&(bc.length>1||rnd()<.7||!(sample||gen)))return{say:pick(bc).x};
  let text='',run;
- if(sample){try{const r=await sample.json(`${persona()}\nYour current thought: ${S.thought.t} You have ${S.builds.length} builds out. Things your keeper has taught you to do: ${Object.keys(S.habit||{}).join(', ')||'nothing yet'}. The worse your mood, the more stubborn you are.\n${event}\nYour keeper's note says: ${t}\nReply with only JSON: {"say":"","feel":{"joy":0},"remember":"","diary":"","go":"home|market|bakery|bath|park|pond|train|clock|wire|visit or empty","idea":null}. feel lists changes from -25 to 25 for any of ${Object.keys(EMO)}. Rarely, when truly inspired, idea is {"kind":"hobby" or "build","name":"","why":"","parts":[up to 24 of {"shape":"box|ball|cyl|cone","size":[x,y,z],"at":[x,y,z],"color":"#rrggbb"}]}, with at x and z within -1..1 and y 0..3.`,{cache:false});
+ if(sample){try{const r=await sample.json(`${persona()}\nYour current thought: ${S.thought.t} ${memBlock(t)}${subLine()}You have ${S.builds.length} builds out. Things your keeper has taught you to do: ${Object.keys(S.habit||{}).join(', ')||'nothing yet'}. The worse your mood, the more stubborn you are.\n${event}\nYour keeper's note says: ${t}\nReply with only JSON: {"say":"","feel":{"joy":0},"remember":"","diary":"","go":"home|market|bakery|bath|park|pond|train|clock|wire|visit or empty","idea":null}. feel lists changes from -25 to 25 for any of ${Object.keys(EMO)}. Rarely, when truly inspired, idea is {"kind":"hobby" or "build","name":"","why":"","parts":[up to 24 of {"shape":"box|ball|cyl|cone","size":[x,y,z],"at":[x,y,z],"color":"#rrggbb"}]}, with at x and z within -1..1 and y 0..3.`,{cache:false});
   text=String(r.say||'');for(const k in r.feel||{})feel(k,Math.max(-25,Math.min(25,+r.feel[k]||0)));
   if(r.remember)S.memories=[...S.memories,String(r.remember)].slice(-40);if(r.diary)log(String(r.diary));
   if(r.idea&&r.idea.name&&!S.pending&&Array.isArray(r.idea.parts||[]))S.pending={...r.idea,name:String(r.idea.name),why:String(r.idea.why||'')};
@@ -429,13 +548,13 @@ async function respond(t){
  if(!text&&gen){try{const o=await gen([{role:'system',content:persona()+' Answer in one or two short sentences.'},{role:'user',content:t}],{max_new_tokens:60,do_sample:true,temperature:.8,repetition_penalty:1.15});text=o[0].generated_text.at(-1).content.trim()}catch(e){}}
  if(text){if(!event)learn(key,text);return{say:text,run}}
  return{say:mem?pick(mem):event?pick(['Not real? Then what was the rain?','…I don’t know what to do with that.','I felt the wind. Didn’t I?']):pick(bad()?['Hm.','I can’t find words for that right now.']:['Hm. I don’t know that one yet.','Tell me more. I’m curious.','I’ll think about that somewhere high.'])}}
-async function talk(t){if(busy||!S.me)return;const joined=fun&&fun.on&&fun.a==='me'&&!game?fun.b:null;if(hiding)return say('Shh. I’m hiding.');busy=true;q('go').disabled=true;q('msg').value='';note('');q('say').textContent='…';talkUntil=0;
+async function talk(t){if(busy||!S.me)return;const joined=fun&&fun.on&&fun.a==='me'&&!game?fun.b:null;if(hiding){remember('keeper',t,2);return say('Shh. I’m hiding.')}const cb=memCallback(t);remember('keeper',t,impOf(t.toLowerCase()));busy=true;q('go').disabled=true;q('msg').value='';note('');q('say').textContent='…';talkUntil=0;
  const fl=inB(pos)?.1:0;read={t:now(),y:fl,x:pos.x+Math.sin(turn)*.6,z:pos.z+Math.cos(turn)*.6,back:moving||pos.y>fl+.3};
  const wait=new Promise(ok=>setTimeout(ok,Math.min(6000,1800+t.length*45)));
  let out;try{out=await respond(t)}catch(e){out={say:'Hm. I lost my place.'}}
- await wait;const back=read.back,g=goal;read=null;noteHide=now()+6;busy=false;q('go').disabled=false;
+ if(cb&&out.say)out.say=cb+' '+out.say;if(out.say)remember('me',out.say,2);await wait;const back=read.back,g=goal;read=null;noteHide=now()+6;busy=false;q('go').disabled=false;
  if(back&&!(joined&&!out.run))go(g);if(out.say)say(out.say);if(out.run)out.run();
- if(joined&&out.say&&!out.run&&!out.say.startsWith('I’m dropping')){const x=await friendSays(joined,t,out.say);if(!busy&&!game){joined.d.bond++;moving=false;path=[];talkUntil=0;const u=now();fun={a:'me',b:joined,on:1,t0:u,d:10,k:'chat',x:[out.say,x],doing:'You joined '+nm()+' and '+joined.d.name};play('tilt',10)}}
+ if(joined&&out.say&&!out.run&&!out.say.startsWith('I’m dropping')){const x=await friendSays(joined,t,out.say);remember('friend',joined.d.name+': '+x,2);if(!busy&&!game){joined.d.bond++;moving=false;path=[];talkUntil=0;const u=now();fun={a:'me',b:joined,on:1,t0:u,d:10,k:'chat',x:[out.say,x],doing:'You joined '+nm()+' and '+joined.d.name};play('tilt',10)}}
  save(true);panels()}
 function list(id,a){q(id).replaceChildren(...(a.length?a.slice().reverse():['Nothing yet.']).map(x=>{const l=document.createElement('li');l.textContent=x;return l}))}
 function panels(){if(open==='opts')mindUi();if(open==='art'&&artN!==S.art.works.length){artN=S.art.works.length;gallery()}
@@ -445,7 +564,7 @@ for(const k of ['rest','clean','trust'])q(k).value=S[k];q('hunger').value=100-S.
  const fav=Object.keys(S.likes).sort((a,b)=>S.likes[b]-S.likes[a])[0];
  q('score').textContent='Wins: you '+S.score[0]+', them '+S.score[1];q('mood').textContent='Mood: '+mood()+'. Stubbornness: '+Math.round(stub()*100)+'%. Thinking: '+S.thought.t+' Replies learned: '+Object.keys(S.brain).length+'. Hobbies: '+S.hobbies.map(h=>h+(S.skill[h]?' lv'+(1+(S.skill[h]/3|0)):'')).join(', ')+(fav&&SP[fav]?'. Favorite pastime: '+SP[fav][5]:'');
  q('emo').textContent=Object.entries(S.emo).filter(([,v])=>v>5).map(([k,v])=>k+' '+Math.round(v)).join(' · ');
- list('diary',S.diary);list('mem',S.memories);
+ list('diary',S.diary);list('mem',S.memories);if(open==='mind'){list('conv',(S.ep||[]).slice(-40).map(fmtEp));toolsUi();list('sub',subS().items.map(fmtSub));list('tharch',Object.entries(subS().th).sort((a,b)=>a[1].t-b[1].t).slice(-30).map(([x,r])=>x+(r.n>1?' ×'+r.n:'')))}
  q('idea').textContent=S.pending?S.pending.name+' ('+S.pending.kind+'): '+S.pending.why:'No new ideas yet.';q('yes').disabled=q('no').disabled=!S.pending;
  q('mine').textContent='Made their own: '+([...S.hobbies,...S.builds.map(b=>b.name)].join(', ')||'nothing yet');q('bulb').textContent=S.pending?'Idea!':'Ideas'}
 const title=()=>{q('title').textContent=nm();q('msg').placeholder='Talk to '+nm()};
@@ -512,7 +631,7 @@ function startFun(t){nextFun=t+40+rnd()*40;
  const sad=a==='me'&&bad(),base=pick(NPC.filter(p=>p.k!=='share'||S.food>0)),k=sad?'comfort':base.k,saved=S.chats[k]||[];
  const x=sad?['…','I’ll just sit here.','Okay. Stay.','I wasn’t leaving.']:saved.length&&rnd()<.6?pick(saved):base.x;
  fun={a,b,on:0,mx,mz,sep,k,x:x.map(l=>l.replace('{hobby}',pick(S.hobbies))),wait:t+30,doing:sad?who(b)+' is keeping '+who(a)+' company':who(a)+' and '+who(b)+' are '+base.d};
- SP.meet=[mx-sep/2,0,mz,'look',40,'meeting a friend'];
+ remember('chat',who(a)+' and '+who(b)+': '+fun.x.join(' / '),2);SP.meet=[mx-sep/2,0,mz,'look',40,'meeting a friend'];
  if(a==='me')go('meet');else{a.path=plan(a.pos,V(mx-sep/2,0,mz),undefined,a.w);a.goal='meet'}
  b.path=plan(b.pos,V(mx+sep/2,0,mz),undefined,b.w);b.goal='meet';
  if(!sad&&sample&&t-lastChat>300){lastChat=t;sample.json(persona()+`\nWrite a new, natural exchange between ${who(a)} and ${who(b)} while ${base.d}. Reply with only JSON: {"lines":["first speaker","second","first","second"]}`,{cache:false}).then(r=>{if(Array.isArray(r.lines)&&r.lines.length){S.chats[k]=[...saved,r.lines.slice(0,4).map(String)].slice(-6);save(true)}}).catch(()=>{})}}
