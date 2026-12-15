@@ -1,0 +1,611 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sentience</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#232849">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#d9d3ea;--panel:#f4f1fb;--line:#2a2340;--dim:#8b82ad;--gold:#8a5800;box-sizing:border-box;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0f0d18;--panel:#1e1a2e;--line:#e8e0c8;--dim:#6d648f;--gold:#f2b134}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0f0d18;--panel:#1e1a2e;--line:#e8e0c8;--dim:#6d648f;--gold:#f2b134}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--line);font:20px/1.2 VT323,monospace}
+main{max-width:480px;margin:auto;padding:8px 10px 20px}
+h1{font:16px 'Press Start 2P',monospace;color:var(--gold);margin:6px 3px}
+.px,button,input,textarea,select{border:0;border-radius:0;background:var(--panel);color:inherit;font:inherit;padding:9px;margin:9px 3px;box-shadow:0 -3px var(--line),0 3px var(--line),-3px 0 var(--line),3px 0 var(--line),inset 0 0 0 2px var(--panel),inset 0 0 0 4px var(--dim)}
+button:active{transform:translateY(2px)}button:disabled{opacity:.45}
+:focus-visible{outline:3px solid var(--gold);outline-offset:4px}
+.row{display:flex;gap:6px}.row>*{flex:1;min-width:0}#go{flex:0 0 72px}
+.view{position:relative;padding:4px}
+canvas{display:block;width:100%;height:48vh;min-height:270px;touch-action:pan-y}
+#say{position:absolute;left:10px;right:10px;bottom:10px;margin:0;pointer-events:none}
+#cam{position:absolute;top:8px;right:8px;margin:0}
+.bar{display:flex;gap:8px;align-items:center;margin-top:5px}.bar span{width:62px}
+progress{flex:1;height:14px;-webkit-appearance:none;appearance:none;border:2px solid var(--line);background:var(--panel)}
+progress::-webkit-progress-bar{background:var(--panel)}
+progress::-webkit-progress-value{background:repeating-linear-gradient(90deg,var(--c) 0 8px,transparent 8px 10px)}
+#energy{--c:#3f9fd0}#food{--c:#d9893f}#trust{--c:#d65f92}
+ul{margin:0;padding-left:18px;max-height:180px;overflow:auto}textarea{width:calc(100% - 6px)}
+</style>
+<style>
+html,body{height:100%}body{overflow:hidden}main{height:100%;display:flex;flex-direction:column;padding:4px 10px 8px}
+.view{flex:1;min-height:0}.view canvas{position:absolute;inset:4px;width:calc(100% - 8px);height:calc(100% - 8px);min-height:0}
+#hud{position:absolute;left:8px;right:8px;top:8px;pointer-events:none;text-shadow:0 0 4px var(--bg)}#say{position:static;margin:6px 3px}
+#panel{position:absolute;left:8px;right:8px;bottom:8px;max-height:60%;overflow:auto;margin:0}
+.grid{display:grid;grid-template-columns:repeat(3,1fr)}.grid>*{margin:6px 4px;padding:8px 2px;text-align:center}#cam{position:static}
+#rest{--c:#3f9fd0}#hunger{--c:#d9893f}#clean{--c:#4fae83}
+nav button{font-size:15px;padding:9px 0;margin:6px 2px}#panel ul{max-height:none}
+</style>
+<style>#birth{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(10,8,18,.7);z-index:5}#birth .px{width:100%;max-width:360px}#birth input{width:calc(100% - 6px)}</style>
+<style>nav button{font-size:12px}.work{margin:10px 0;padding-bottom:6px;border-bottom:2px dashed var(--dim)}.work p{margin:4px 0}</style>
+<style>#joinf{pointer-events:auto}#joinf button{flex:0 0 70px}#usage{--c:#8a6fd6}#mindNote{margin:6px 3px}</style>
+</head>
+<body>
+<main>
+<h1 id="title">New friend</h1>
+<div class="px view"><canvas id="crow" aria-label="Tap to pet, drag to look around"></canvas><div id="hud"><div id="doing">Waking up…</div><p class="px" id="say">…</p><div id="note" role="status"></div><form id="joinf" class="row" hidden><input id="joinmsg" maxlength="200" placeholder="Join their chat" aria-label="Join their chat" autocomplete="off"><button>Join</button></form></div>
+<div class="px" id="panel" hidden>
+<section id="care" hidden><label class="bar"><span>Rest</span><progress id="rest" max="100"></progress></label><label class="bar"><span>Full</span><progress id="hunger" max="100"></progress></label><label class="bar"><span>Clean</span><progress id="clean" max="100"></progress></label><label class="bar"><span>Trust</span><progress id="trust" max="100"></progress></label><div class="grid"><button data-go="pet">Pet</button><button data-go="eat">Feed (<b id="food">0</b>)</button><button data-go="home">Sleep</button><button data-go="bath">Wash</button><button data-go="park">Play</button><button data-go="market">Get food</button></div><button id="friend" disabled>Friend</button></section>
+<section id="town" hidden><div class="grid"><button data-go="home">Home</button><button data-go="market">Market</button><button data-go="bakery">Bakery</button><button data-go="visit">Visit</button><button data-go="pond">Pond</button><button data-go="clock">Clock</button><button data-go="train">Trains</button><button data-go="wire">Wires</button><button data-go="explore">Explore</button><button data-go="studio">Studio</button><button id="cam">Town view</button></div></section>
+<section id="talk" hidden><form id="f" class="row"><input id="msg" placeholder="Talk to your friend" aria-label="Talk to your friend" autocomplete="off" maxlength="500"><button id="go" disabled>Say</button></form></section>
+<section id="mind" hidden><div id="mood"></div><div id="emo"></div><b>Diary</b><ul id="diary"></ul><b>Memories</b><ul id="mem"></ul></section>
+<section id="games" hidden><div class="grid" id="modes"><button id="m2">Duo</button><button id="m3">Trio</button><button id="m4">Quartet</button></div><div class="grid" id="picks" hidden><button data-game="marble">Marble</button><button data-game="duel">Duel</button><button data-game="hide">Hide+seek</button><button id="back">Back</button></div><div class="grid" id="choices" hidden></div><div id="score"></div></section>
+<section id="art" hidden><b>Studio</b><div id="next"></div><button data-go="studio">Invite them to the studio</button><div id="works"></div></section>
+<section id="ideas" hidden><p id="idea"></p><div class="row"><button id="yes">Allow</button><button id="no">Not now</button></div><div id="mine"></div></section>
+<section id="opts" hidden><b>Their mind</b><p id="mindNote"></p><label class="bar"><span>Thinks</span><progress id="usage" max="100"></progress></label><button id="aiToggle">AI boost: On</button><button id="load">Wake their voice (large one-time download)</button><textarea id="rules" rows="3" placeholder="House rules" aria-label="House rules"></textarea><button id="saveRules" disabled>Save rules</button><button id="wipe" disabled>Start over</button></section>
+</div></div>
+<nav class="row"><button data-tab="care">Care</button><button data-tab="town">Town</button><button data-tab="talk">Talk</button><button data-tab="games">Games</button><button data-tab="mind">Mind</button><button data-tab="art">Art</button><button data-tab="ideas" id="bulb">Ideas</button><button data-tab="opts">More</button></nav>
+</main>
+<div id="birth" hidden><div class="px"><b id="heading">A new friend</b><div id="b1"><p>What animal would you like?</p><input id="animal" maxlength="40" aria-label="Animal" placeholder="fox, owl, deer…"><button id="make">Create</button></div><div id="b2" hidden><p id="ready"></p><input id="petname" maxlength="20" aria-label="Name" placeholder="Name"><button id="born">Bring them to life</button></div><button id="cancel" hidden>Not now</button></div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(()=>{
+const q=i=>document.getElementById(i),c=q('crow'),PI=Math.PI,rnd=Math.random,pick=a=>a[rnd()*a.length|0],cl=n=>Math.max(0,Math.min(100,n)),now=()=>performance.now()/1000;
+const EMO={joy:45,wonder:45,sadness:0,loneliness:10,irritation:0,fear:0,affection:20};
+const START=['button collecting','cloud watching','boat sailing'];
+const P4=(b,c,a,e,body,head,mz,ml,ears,es,n,ll,tail,tl,wings)=>({colors:{body:b,belly:c,accent:a,eye:e},body,head,muzzle:{type:mz,length:ml},ears:{type:ears,size:es},legs:{count:n,length:ll},tail:{type:tail,length:tl},wings});
+const PRE=[[/crow|raven|bird|parrot|magpie/,P4('#2a2742','#35314f','#3d3763','#8a5a14',[1.35,.85,.85],.55,'beak',.8,'none',0,2,.65,'fan',1.5,true)],[/owl/,P4('#7a5c43','#d8c3a0','#5c432f','#b9801c',[.9,1.1,.9],.7,'beak',.35,'point',.35,2,.35,'fan',.8,true)],[/cat|tiger|lion/,P4('#c98a45','#f0dcc0','#8a5a30','#5f7a2a',[1.2,.7,.65],.55,'flat',.2,'point',.45,4,.7,'long',1.6,false)],[/dog|wolf/,P4('#a9825a','#e8d8bc','#6d4c33','#3a2416',[1.3,.75,.7],.57,'snout',.55,'long',.35,4,.8,'long',1,false)],[/fox/,P4('#c8602a','#f4ead8','#4a2a1c','#7a4a10',[1.25,.65,.6],.52,'snout',.6,'point',.55,4,.65,'long',1.7,false)],[/rabbit|bunny|hare/,P4('#b9aca0','#f4efe8','#8d7d70','#3a2416',[1,.8,.7],.55,'flat',.15,'long',.65,4,.4,'puff',1,false)],[/bear|panda/,P4('#5c432f','#b89b7a','#3d2b1d','#2a1a0e',[1.35,1,.95],.68,'snout',.4,'round',.4,4,.55,'puff',.5,false)],[/dragon/,P4('#4f7a4a','#d9c27a','#8a3f35','#c98a10',[1.3,.8,.75],.55,'snout',.7,'point',.5,4,.55,'long',2,true)]];
+const preset=a=>(PRE.find(([r])=>r.test(a.toLowerCase()))||[0,P4('#8b7b9a','#e4dcec','#5c4a70','#3a2416',[1.2,.75,.7],.55,'snout',.3,'point',.35,4,.65,'long',1.1,false)])[1];
+const fresh=()=>({friends:[],friend:null,unlocked:false,chats:{},me:null,brain:{},thought:{t:'The sky is big today.',d:false},interest:{},taste:{},skill:{},score:[0,0],later:null,food:2,hunger:30,rest:80,clean:70,trust:30,emo:{...EMO},likes:{},knows:0,name:'',memories:[],diary:[],hobbies:[...START],builds:[],pending:null,rules:'',voice:false,seen:0,art:{ideas:[],works:[],next:''},ai:{on:true,day:'',used:0}});
+let S=fresh(),db=null,sample=null,gen=null,busy=false,saved=0,queue=Promise.resolve(),asked=-9,talkUntil=0,talkStart=0,shakeUntil=0,petUntil=0,hiding=null,town=false,x0=null,dragged=0,turn=0;
+let ready=false,keep=()=>{};
+const load=o=>{if(o){S={...fresh(),...o,emo:{...EMO,...o.emo}};S.hobbies=[...new Set([...START,...S.hobbies])]}};
+const migrate=()=>{if(S.friend){if(!S.friends.length)S.friends=[S.friend];S.friend=null}};
+const nm=()=>S.me?S.me.name:'Your friend';
+try{load(JSON.parse(localStorage.getItem('sentience1')))}catch(e){}
+const note=t=>q('note').textContent=t;
+function save(force){if(!S.me||!ready)return;keep();S.seen=Date.now();const j=JSON.stringify(S);try{localStorage.setItem('sentience1',j)}catch(e){}if(db&&(force||Date.now()-saved>30000)){saved=Date.now();queue=queue.then(()=>db.set(JSON.parse(j))).catch(()=>{})}}
+const feel=(k,v)=>{if(k in S.emo){v=+v||0;if(v>0)v*=1-S.emo[k]/140;S.emo[k]=cl(S.emo[k]+v)}};
+const mood=()=>{const e=S.emo;return e.sadness>40?'heavy-hearted':e.irritation>40?'cross':e.fear>40?'uneasy':S.rest<30?'sleepy':S.hunger>60?'hungry':e.loneliness>55?'lonely':e.wonder>65?'full of wonder':e.joy>65?'joyful':e.affection>60?'fond':'curious'};
+const say=t=>{q('say').textContent=t;lastTx=null;talkStart=now();talkUntil=talkStart+Math.min(15,3+t.length/13)};
+const log=t=>{S.diary=[...S.diary,'Day '+(S.me?1+Math.floor((Date.now()-S.me.born)/864e5):1)+': '+t].slice(-40)};
+try{
+const T=THREE,r=new T.WebGLRenderer({canvas:c,antialias:true});r.setPixelRatio(Math.min(devicePixelRatio,2));
+const sc=new T.Scene(),cam=new T.PerspectiveCamera(42,1,.1,100);
+const hr=new Date().getHours(),night=hr<6||hr>=19,sky=night?0x1a1c3a:hr<8||hr>=17?0xc98a86:0x9fc4e8;
+sc.background=new T.Color(sky);sc.fog=new T.Fog(sky,24,48);
+sc.add(new T.HemisphereLight(0xdfe4ff,0x403048,night?.7:.95));
+const sun=new T.DirectionalLight(night?0x8fa0ff:0xffe0b0,night?.6:.75);sun.position.set(3,8,5);sc.add(sun);
+const mat=(color,o)=>new T.MeshStandardMaterial({color,roughness:.6,...o});
+const add=(g,m,x,y,z,p=sc)=>{const o=new T.Mesh(g,typeof m==='number'?mat(m):m);o.position.set(x,y,z);p.add(o);return o};
+const box=(w,h,d,m,x,y,z,p)=>add(new T.BoxGeometry(w,h,d),m,x,y,z,p);
+const cyl=(a,b,h,m,x,y,z,p,n=24)=>add(new T.CylinderGeometry(a,b,h,n),m,x,y,z,p);
+const ball=(s,m,x,y,z,p)=>add(new T.SphereGeometry(s,32,24),m,x,y,z,p);
+const group=(x,y,z,p=sc)=>{const g=new T.Group();g.position.set(x,y,z);p.add(g);return g};
+const glow=mat(0xffe39a,{emissive:0xffb020,emissiveIntensity:night?.9:.05}),wood=0x5a4030,iron=0x33303c,stone=0x8f8276;
+cyl(16,16,.4,0x5b7a4a,0,-.21,0,sc,48);cyl(3,3,.04,0xa89b86,0,.01,0);box(15,.03,1,0xa89b86,0,.01,0);box(1,.03,13,0xa89b86,0,.01,-.5);
+
+const roof=(w,col,x,y,z)=>add(new T.ConeGeometry(w,1.1,4),mat(col,{flatShading:true}),x,y,z).rotation.y=PI/4;
+box(1.6,5.5,1.6,0xb8aa9a,0,2.75,-7);roof(1.35,0x3f5a7a,0,6.05,-7);box(2,.2,1,stone,0,3.5,-6.1);
+cyl(.6,.6,.05,0xf5efe0,0,4.6,-6.17).rotation.x=PI/2;
+const hands=[.32,.48].map(l=>{const g=group(0,4.6,-6.12);box(.06,l,.03,0x222233,0,l/2,0,g);return g});
+cyl(2.2,2.2,.08,stone,5.5,.04,2.8);cyl(2,2,.08,mat(0x3f7fbf,{roughness:.2}),5.5,.07,2.8);
+const ring=add(new T.TorusGeometry(.4,.02,8,40),0xbfe3ff,6,.13,2.6);ring.rotation.x=PI/2;
+for(const z of [-4.4,-3.6])box(9,.08,.1,iron,7,.12,z);for(let x=3;x<11.5;x+=.6)box(.2,.06,1.3,wood,x,.05,-4);
+const train=group(7,0,-4);box(2.2,1,1,0xb04a3c,0,.85,0,train);box(2.35,.15,1.1,iron,0,1.42,0,train);
+for(const x of [-.6,0,.6])box(.35,.35,1.02,glow,x,1,0,train);
+for(const x of [-.7,.7])for(const z of [-.5,.5])cyl(.25,.25,.1,0x222233,x,.35,z,train).rotation.x=PI/2;
+for(const x of [-5.5,-.5]){cyl(.08,.1,2.45,wood,x,1.22,4);box(.1,.08,.7,wood,x,2.35,4)}box(5,.04,.04,0x222233,-3,2.4,4);
+for(const [x,z] of [[-8,1],[-8,6],[11,1],[9,0],[3,-6],[-2.8,-4.5],[-12,0]]){cyl(.15,.2,1,wood,x,.5,z);ball(.8,0x3f6e4a,x,1.6,z);ball(.55,0x4a7d52,x+.5,1.3,z)}
+for(const [x,z] of [[-1.6,1.6],[2,-2]]){cyl(.05,.07,1.8,iron,x,.9,z);ball(.17,glow,x,1.9,z)}
+
+const B={};
+const house=(id,x,z,w,d,col,top)=>{const g=group(x,0,z),full=group(0,0,0,g),low=group(0,0,0,g);low.visible=false;
+box(w,.1,d,0xb08a62,0,.05,0,g);
+for(const [p,h] of [[full,2.2],[low,.3]]){box(w,h,.12,col,0,h/2,-d/2,p);for(const s of [-1,1]){box(.12,h,d,col,s*w/2,h/2,0,p);box(w/2-.5,h,.12,col,s*(w/4+.25),h/2,d/2,p)}}
+box(1,.6,.12,col,0,1.9,d/2,full);for(const s of [-1,1])box(.4,.45,.04,glow,s*(w/4+.25),1.25,d/2+.07,full);
+const geo=new T.ConeGeometry(.707,1.2,4);geo.rotateY(PI/4);add(geo,mat(top,{flatShading:true}),0,2.8,0,full).scale.set(w+.3,1,d+.3);
+B[id]={g,full,low,x,z,w,d};return g};
+const h=house('home',8,7,3.4,2.8,0xd9c3a0,0x8a3f35);box(1.3,.3,.8,0x5a6fb0,-.8,.25,-.8,h);box(.35,.12,.6,0xf4f1fb,-1.3,.45,-.8,h);box(1.3,.08,.35,wood,.9,.9,-1.15,h);
+const jars=[0,1,2,3,4,5].map(i=>ball(.1,0xd9893f,.4+i*.2,1.04,-1.15,h));
+const APT=['apt1','apt2'];APT.forEach((id,i)=>{const b=house(id,i?-10.5:11,i?8:4.2,3.2,2.4,i?0xc2c98f:0x9fb1c4,i?0x3f5a7a:0x7a4a66);box(1.3,.3,.8,i?0x4a7d52:0xb04a3c,-.8,.25,-.7,b);box(.35,.12,.6,0xf4f1fb,-1.3,.45,-.7,b)});
+const m=house('market',-3,7.5,3,2.4,0xc9b79c,0xb04a3c);box(2,.5,.5,wood,0,.35,-.7,m);[0xd9893f,0x6da34d,0xb04a3c,0xf2b134,0x7a4a9a].forEach((col,i)=>ball(.17,col,-.8+i*.4,.75,-.7,m));
+const bk=house('bakery',-6,-3,3,2.4,0xd4a88a,0x8a3f35);box(.9,1,.6,stone,-.9,.55,-.8,bk);box(.5,.3,.05,glow,-.9,.6,-.48,bk);box(1.2,.5,.5,wood,.7,.35,-.8,bk);for(const x of [.4,.7,1])ball(.15,0xc98a45,x,.75,-.8,bk).scale.x=1.5;
+const ba=house('bath',3.2,7,2.6,2.4,0x9fb1c4,0x3f5a7a);cyl(.7,.6,.45,0xf4f1fb,0,.32,-.4,ba);cyl(.6,.6,.04,0x3f7fbf,0,.55,-.4,ba);
+const N=[[-10,-7],[-4.5,-9],[4,-10],[10,-8],[-10,4]],WC=[0xc9b79c,0x9fb1c4,0xd4a88a,0xc2c98f,0xd4a88a];
+N.forEach(([x,z],i)=>{const g=house('n'+i,x,z,2.6,2.2,WC[i],i%2?0x3f5a7a:0x7a4a66);box(.7,.06,.5,wood,-.6,.5,-.5,g);box(.1,.45,.1,wood,-.6,.27,-.5,g);box(1.2,.03,.9,0x8a3f35,.2,.11,0,g);box(.8,.3,.5,0x5a6fb0,.7,.25,-.7,g)});
+const SC=.34,bird=group(0,0,0),rig=group(0,0,0,bird);bird.scale.setScalar(SC);
+const dark=mat(0x14121d,{roughness:.4});
+const shade=add(new T.CircleGeometry(.45,32),new T.MeshBasicMaterial({color:0,transparent:true,opacity:.3}),0,0,0);shade.rotation.x=-PI/2;
+let head=group(0,0,0,rig),jaw=group(0,0,0,head),eyes=[],legs=[],wings=[],lift=1.37,born=-99,smoke=[];
+const geo=s=>s==='ball'?new T.SphereGeometry(.5,24,16):s==='cyl'?new T.CylinderGeometry(.5,.5,1,24):s==='cone'?new T.ConeGeometry(.5,1,24):new T.BoxGeometry(1,1,1);
+function buildBody(p){p=p||preset('');
+ for(const o of [...rig.children])rig.remove(o);legs.forEach(g=>bird.remove(g));
+ const N=(v,d,a,b)=>Math.max(a,Math.min(b,Number.isFinite(+v)?+v:d)),hex=(c,d)=>new T.Color(/^#[0-9a-f]{6}$/i.test(c)?c:d),C=(k,d)=>mat(hex(p.colors&&p.colors[k],d),{roughness:k==='eye'?.15:.5});
+ const main=C('body','#6b6478'),belly=C('belly','#d8d0e0'),acc=C('accent','#4a4260'),eyeM=C('eye','#3a2416');
+ const [L,H,W]=[1.3,.8,.75].map((d,i)=>N(p.body&&p.body[i],d,.45,1.5)),h=N(p.head,.55,.35,.8),cone=(r,l,m,x,y,z,g)=>add(new T.ConeGeometry(r,l,32),m,x,y,z,g);
+ const w0=!!p.wings,b=ball(1,main,0,0,0,rig);b.scale.set(L,H,W);if(w0)b.rotation.z=.25;
+ ball(1,belly,L*.14,-H*.2,0,rig).scale.set(L*.8,H*.78,W*.95);
+ head=group(L*.75,H*.7+h*.35,0,rig);ball(h,main,0,0,0,head);
+ const m=p.muzzle||{},ml=N(m.length,.5,.1,1.3);jaw=group(h*.8,-h*.28,0,head);
+ if(m.type==='beak'){cone(h*.36,ml,acc,h+ml*.35,0,0,head).rotation.z=-PI/2;cone(h*.2,ml*.75,acc,ml*.35,0,0,jaw).rotation.z=-PI/2}
+ else{const s=m.type==='snout'?ml:.15;ball(1,belly,h*.75+s*.25,-h*.12,0,head).scale.set(h*.35+s*.4,h*.34,h*.5);ball(h*.13,dark,h*1.08+s*.62,-h*.05,0,head);ball(1,main,s*.3,-h*.08,0,jaw).scale.set(h*.25+s*.3,h*.13,h*.34)}
+ const d=h*.84+.025;eyes=[1,-1].map(s=>{const g=group(.6*d,.25*d,.76*d*s,head);ball(h*.16,eyeM,0,0,0,g);ball(h*.09,dark,.054*h,.022*h,.068*h*s,g);return g});
+ const e=p.ears||{},es=N(e.size,.35,.1,.9);if(e.type&&e.type!=='none')for(const s of [1,-1]){
+  if(e.type==='round')ball(es*.6,main,0,h*.85,h*.62*s,head);else if(e.type==='long')ball(1,main,-h*.15,h+es*.75,h*.35*s,head).scale.set(es*.2,es,es*.3);else cone(es*.5,es,main,0,h*.85+es*.3,h*.55*s,head).rotation.x=.3*s}
+ const lg=p.legs||{},four=+lg.count===4,ll=N(lg.length,.65,.15,1.3),th=four?.14:.07;
+ legs=(four?[[L*.5,1],[L*.5,-1],[-L*.55,1],[-L*.55,-1]]:[[-.1,1],[-.1,-1]]).map(([x,s])=>{const g=group(x,-H*.65,W*.5*s,bird);cyl(th,th*.8,ll,four?main:dark,0,-ll/2,0,g,16);ball(1,four?belly:dark,.1,-ll,0,g).scale.set(th*2.2,th*.9,th*1.6);return g});
+ lift=H*.65+ll+th*.9;
+ wings=w0?[1,-1].map(s=>{const g=group(L*.25,H*.45,W*.85*s,rig),o=ball(1,acc,-L*.55,-H*.4,.05*s,g);o.scale.set(L*.8,H*.52,.16);o.rotation.z=.35;return g}):[];
+ const tl=p.tail||{},n=N(tl.length,1.2,.2,2.2);
+ if(tl.type==='puff')ball(n*.3,belly,-L-.05,H*.1,0,rig);
+ else if(tl.type==='fan'){const o=cone(.45,n,acc,-L-n*.2,-H*.6,0,rig);o.rotation.z=.4-PI/2;o.scale.z=.45}
+ else if(tl.type==='long')cone(.24,n,acc,-L*.85-.37*n,H*.2+.33*n,0,rig).rotation.z=.85;
+ for(const x of (p.extras||[]).slice(0,12)){const at=i=>N(x.at&&x.at[i],0,-2,2),sz=i=>N(x.size&&x.size[i],.2,.03,1.2);add(geo(x.shape),mat(hex(x.color,'#e4dcec')),at(0),at(1),at(2),x.on==='head'?head:rig).scale.set(sz(0),sz(1),sz(2))}}
+const SP={home:[7.2,.4,6.2,'sleep',12,'sleeping in bed','home'],eat:[8.6,.1,6.4,'peck',3,'eating from the shelf','home'],market:[-3,.1,7.4,'peck',3,'gathering food','market'],bakery:[-6,.1,-2.7,'peck',3,'sniffing the bread','bakery'],bath:[3.2,.57,6.6,'shake',4,'having a bath','bath'],visit:[0,.1,0,'caw',4,'calling on a neighbor'],park:[.2,0,1.8,'dance',4,'playing in the plaza'],pond:[3.2,0,2.8,'bow',3,'looking into the pond'],train:[6,0,-2.4,'look',3,'watching trains'],clock:[0,3.6,-5.9,'look',4,'up on the clock tower'],wire:[-3,2.42,4,'preen',5,'sitting on a wire'],work:[0,0,0,'peck',5,'working on something new']};
+const OBJ={telescope:[-3,-6.2,'a telescope','stargazing','It makes far things stand close.','look'],chess:[-6.5,2,'a chessboard','solo chess','Little towers and horses. Who decides where they go?','tilt'],chime:[-6.5,-.3,'a wind chime','chime composing','The wind plays it without asking anyone.','hop'],music:[-1,4.8,'a music box','humming along','A song lives in there. Is it lonely?','dance'],kite:[0,9.2,'a kite','kite flying','A bird on a leash.','stretch'],paints:[5.5,-1.4,'paint pots','painting','Colors that haven’t decided what to be.','peck'],books:[8.6,1.4,'a stack of books','page turning','Somebody put their thinking in a box.','preen'],flowers:[-9,-2.5,'a flower bed','gardening','They lean toward things. So do I.','bow'],boat:[2.5,1.5,'a toy boat','boat sailing','It goes wherever the water says.','bow'],studio:[6.4,-6.8,'a little studio','making art','A blank page is full of possibilities.','peck']};
+for(const [id,o] of Object.entries(OBJ))SP[id]=[o[0]+.7,0,o[1]+.5,o[5],6,'looking at '+o[2]];
+{const G=id=>group(OBJ[id][0],0,OBJ[id][1]);let g=G('telescope');cyl(.04,.05,.8,iron,0,.4,0,g);cyl(.09,.13,.9,0x3f5a7a,0,.9,0,g).rotation.z=.9;
+g=G('chess');box(.7,.5,.7,wood,0,.25,0,g);box(.6,.04,.6,0xf4f1fb,0,.52,0,g);for(let i=0;i<6;i++)cyl(.03,.06,.2,i%2?0x14121d:0xf2b134,-.2+(i%3)*.2,.64,i<3?-.18:.18,g);
+g=G('chime');cyl(.04,.04,1.4,wood,0,.7,0,g);box(.6,.05,.05,wood,0,1.4,0,g);for(const x of [-.22,0,.22])cyl(.03,.03,.35,0xb8c4d0,x,1.15,.05,g);
+g=G('music');box(.45,.3,.35,0x8a3f35,0,.15,0,g);box(.45,.05,.35,0xf2b134,0,.45,-.22,g).rotation.x=-1;ball(.07,0xf4f1fb,0,.36,0,g);
+g=G('kite');box(.02,1.8,.02,0xf4f1fb,0,.9,0,g);add(new T.ConeGeometry(.4,.1,4),mat(0xd65f92,{flatShading:true}),0,1.9,0,g).rotation.x=PI/2;
+g=G('paints');[0xb04a3c,0x3f7fbf,0xf2b134].forEach((m,i)=>cyl(.13,.11,.25,m,-.3+i*.3,.12,0,g));
+g=G('books');[0x8a3f35,0x3f5a7a,0x4a7d52].forEach((m,i)=>box(.6-i*.05,.13,.45,m,0,.07+i*.13,0,g).rotation.y=i*.3);
+g=G('flowers');for(let i=0;i<7;i++){const x=Math.cos(i)*.5,z=Math.sin(i*2)*.4;cyl(.02,.02,.4,0x4a7d52,x,.2,z,g);ball(.09,[0xd65f92,0xf2b134,0xf4f1fb][i%3],x,.43,z,g)}
+g=G('boat');box(.5,.14,.24,0xb04a3c,1.9,.16,.9,g);cyl(.015,.015,.45,wood,1.9,.45,.9,g);add(new T.ConeGeometry(.18,.35,4),mat(0xf4f1fb),2,.5,.9,g)}
+{const g=group(OBJ.studio[0],0,OBJ.studio[1]);box(.9,.5,.5,wood,0,.25,0,g);box(.5,.04,.35,0xf4f1fb,-.15,.52,0,g);cyl(.04,.04,.25,0xb04a3c,.25,.62,0,g);for(const x of [.65,1.35])box(.05,1.5,.05,wood,x,.75,0,g);box(.7,.55,.04,0xf4f1fb,1,1.1,0,g);[0xd65f92,0x3f7fbf,0xf2b134].forEach((c,i)=>ball(.09,c,.8+i*.2,1.1+(i%2)*.12,.04,g))}
+const SLOTS=[[-3,1.8],[2.2,1],[-4,.2],[1.6,-3.2],[-1.8,-3.2],[-5,4.8]];
+const V=(x,y,z)=>new T.Vector3(x,y,z),pos=V(0,0,1.2);
+let path=[],moving=false,goal='park',act={n:'look',t:now(),d:2},yaw=-1.2,face=-1.2,idle=0,workAt=0,lt=now(),tick=0,wingNow=0,snap=true;
+const play=(n,d)=>act={n,t:now(),d};
+const inB=p=>p.y<2.2?Object.values(B).find(b=>Math.abs(p.x-b.x)<b.w/2&&Math.abs(p.z-b.z)<b.d/2):null;
+const door=(b,o)=>V(b.x,.1,b.z+b.d/2+o);
+const TREES=[[-8,1],[-8,6],[11,1],[9,0],[3,-6],[-2.8,-4.5],[-12,0]];
+const solid=(x,z)=>Math.hypot(x-5.5,z-2.8)<2.2||Math.abs(x)<1.1&&Math.abs(z+7)<1.1||x>2.7&&x<11.6&&z>-4.8&&z<-3.2||TREES.some(([a,c])=>Math.hypot(x-a,z-c)<.45)||Object.values(B).some(b=>b.g.visible&&Math.abs(x-b.x)<b.w/2+.2&&Math.abs(z-b.z)<b.d/2+.2);
+const blocked=(a,b)=>{const n=Math.max(1,Math.ceil((+a.distanceTo(b))/.2));for(let i=1;i<=n;i++){const p=a.clone().lerp(b,i/n);if(solid(p.x,p.z))return true}return false};
+function route(a,b){const G=.5,N=56,O=-13.75,at=v=>Math.max(0,Math.min(N-1,Math.round((v-O)/G))),s=at(a.z)*N+at(a.x),g=at(b.z)*N+at(b.x),prev=new Int32Array(N*N).fill(-1),Q=[s];prev[s]=s;
+ for(let h=0;h<Q.length&&Q[h]!==g;h++){const c=Q[h],x=c%N,z=c/N|0;for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){const X=x+dx,Z=z+dz,n=Z*N+X;if(X<0||Z<0||X>=N||Z>=N||prev[n]>=0||n!==g&&solid(O+X*G,O+Z*G))continue;if(dx&&dz&&(solid(O+X*G,O+z*G)||solid(O+x*G,O+Z*G)))continue;prev[n]=c;Q.push(n)}}
+ if(prev[g]<0)return[b];const cells=[];for(let c=g;c!==s;c=prev[c])cells.push(V(O+(c%N)*G,0,O+(c/N|0)*G));cells.reverse();cells.pop();cells.push(b);
+ const out=[];let from=a,i=0;while(i<cells.length){let j=cells.length-1;while(j>i&&blocked(from,cells[j]))j--;from=cells[j];out.push(from);i=j+1}return out}
+const plan=(p,end,to,w)=>{const from=inB(p),path=[];let a=p.clone();
+ if(from&&from!==to){path.push({p:door(from,-.4)},{p:door(from,.7)});a=door(from,.7)}
+ if(!(from&&from===to)){const b=to?door(to,.7):end;
+  if(w&&(Math.abs(b.y-a.y)>.3||a.distanceTo(b)>5||blocked(a,b)))path.push({p:V(a.x,7.5,a.z),fly:1},{p:V(b.x,7.5,b.z),fly:1},{p:b,fly:1});
+  else if(w)path.push({p:b});else route(a,b).forEach(p=>path.push({p}));
+  if(to)path.push({p:door(to,-.4)})}
+ path.push({p:end});return path};
+const spot=(n,w,apt)=>{let [x,y,z,,,,bid]=SP[n];
+ if(n==='home'&&apt){const b=B[apt];x=b.x-.8;y=.4;z=b.z-.7;bid=apt}
+ if(n==='wire'){if(!w){x=-3+rnd()*3-1.5;y=0;z=4.8}else if(rnd()<.5)x+=(rnd()-.5)*4;else{x=3+(rnd()-.5)*3;y=3.02;z=-1.5}}
+ if(n==='clock'&&!w){y=0;z=-5.3}
+ if(n==='visit'){const i=rnd()*5|0;bid='n'+i;[x,z]=N[i]}
+ if(n==='work'){x=SLOTS[workAt][0]+.8;y=0;z=SLOTS[workAt][1]+.8}
+ return{end:V(x,y,z),to:B[bid]}};
+function go(n){if(hiding||game)return;const w=!!(S.me&&S.me.body.wings),s=spot(n,w);path=plan(pos,s.end,s.to,w);goal=n;moving=true;q('doing').textContent=nm()+' is on the way…'}
+function discover(id){const [,,name,hobby,line]=OBJ[id];
+ if(S.taste[id]==null){S.taste[id]=rnd()*1.6-.3;S.memories=[...S.memories,'I found '+name+'.'].slice(-40);feel('wonder',18);return say('Oh. '+name[0].toUpperCase()+name.slice(1)+'. '+line)}
+ if(S.hobbies.includes(hobby)){S.skill[hobby]=(S.skill[hobby]||0)+1;q('doing').textContent=nm()+' is '+hobby;feel('joy',8);feel('loneliness',-5);if(S.skill[hobby]%3===0){log('I’m getting better at '+hobby+'.');say('I’m getting better at this.')}return}
+ S.interest[id]=(S.interest[id]||0)+S.taste[id]*(S.emo.sadness>40?.4:1);
+ if(S.interest[id]>=2){S.hobbies.push(hobby);S.skill[hobby]=1;feel('joy',20);log('I’ve decided '+hobby+' is mine.');say('I think '+hobby+' is mine now.')}
+ else if(S.taste[id]<0&&rnd()<.5)say('I don’t think '+name+' is for me.')}
+function arrive(){moving=false;const s=SP[goal];play(s[3],s[4]);q('doing').textContent=nm()+' is '+s[5];if(OBJ[goal])discover(goal);if(goal==='studio')make();if(!S.me.body.wings&&(goal==='wire'||goal==='clock'))q('doing').textContent=nm()+' is resting below the '+goal;
+ if(goal==='home')feel('sadness',-8);
+ if(goal==='eat'&&S.food>0){S.food--;S.hunger=cl(S.hunger-35);cheer(8)}
+ if(goal==='market')S.food=Math.min(6,S.food+2);
+ if(goal==='bath'){S.clean=cl(S.clean+60);feel('joy',6)}
+ if(goal==='park'){feel('joy',18);feel('sadness',-10);feel('irritation',-15);if(S.hobbies.length){q('doing').textContent=nm()+' is busy with '+pick(S.hobbies);feel('wonder',10)}}
+ if(goal==='visit'){feel('loneliness',-30);feel('joy',6)}
+ if(goal==='clock'||goal==='pond')feel('wonder',15);
+ S.likes[goal]=(S.likes[goal]||0)+rnd()*2-.6+S.emo.joy/200;
+ if(rnd()<.15){const f=pick(['a blue button','a bent key','a glass marble','a torn ticket','a tiny bell','a smooth green pebble']);feel('wonder',20);log('I found '+f+'. Why was it there?');say('Look. I found '+f+'.');S.likes[goal]++}
+ if(rnd()<.3)log('I was '+s[5]+'. '+(S.emo.sadness>40?'It didn’t help much.':pick(['I keep wondering about it.','I’d like to do that again.','Something in me felt bigger.'])));save()}
+const COL=['#d9893f','#6da34d','#b04a3c','#f2b134','#7a4a9a','#3f7fbf','#f4f1fb'];
+function invent(){if(rnd()<.4){const n=pick([...ARTS.map(a=>a+' making'),'cloud naming','pebble sorting','train counting','humming to the pond','button collecting','shadow chasing'].filter(x=>!S.hobbies.includes(x)));if(n)return{kind:'hobby',name:n,why:'Something in me wants to try '+n+'.'}}
+ const tall=rnd()<.5,shape=pick(['box','ball','cyl','cone']),n=4+(rnd()*6|0);
+ return{kind:'build',name:pick(['Listening','Moon','Thinking','Lucky','Rain'])+(tall?' tower':' circle'),why:tall?'I want something that reaches up, like a question.':'I want a place where bright things sit together.',
+ parts:Array.from({length:n},(_,i)=>({shape,color:pick(COL),size:tall?[.8-i*.07,.25,.8-i*.07]:[.25,.3,.25],at:tall?[0,.14+i*.27,0]:[Math.cos(i*6.28/n)*.7,.18,Math.sin(i*6.28/n)*.7]}))}}
+const made=group(0,0,0);
+function raise(){for(const o of [...made.children])made.remove(o);
+ S.builds.forEach((b,i)=>{const g=group(SLOTS[i][0],0,SLOTS[i][1],made);for(const p of (b.parts||[]).slice(0,24)){const f=(v,d,lo,hi)=>Math.max(lo,Math.min(hi,Number.isFinite(+v)?+v:d)),sz=j=>f(p.size&&p.size[j],.3,.05,1.5),at=j=>p.at&&p.at[j];
+ const geo=p.shape==='ball'?new T.SphereGeometry(.5,24,16):p.shape==='cyl'?new T.CylinderGeometry(.5,.5,1,24):p.shape==='cone'?new T.ConeGeometry(.5,1,24):new T.BoxGeometry(1,1,1);
+ add(geo,mat(new T.Color(/^#[0-9a-f]{6}$/i.test(p.color)?p.color:'#d9893f')),f(at(0),0,-1,1),f(at(1),.2,0,3),f(at(2),0,-1,1),g).scale.set(sz(0),sz(1),sz(2))}})}
+function propose(idea){S.pending=idea||invent();say('I have an idea: '+S.pending.name+'. May I?');play('tilt',3);save(true);panels()}
+function answer(yes){const p=S.pending;if(!p)return;S.pending=null;
+ if(yes){feel('joy',30);feel('affection',10);S.trust=cl(S.trust+5);say('You said yes. I’ll start now.');log('I was allowed to try '+p.name+'.');
+  if(p.kind==='hobby'){S.hobbies.push(p.name);go('park')}else{S.builds=[...S.builds,p].slice(-6);raise();workAt=S.builds.length-1;go('work')}}
+ else{feel('sadness',8);say(pick(['Another time, then.','I’ll keep thinking about it.']))}
+ save(true);panels()}
+const T_={g:['The sky is big today.','I could make something wonderful.','Everything smells like bread.','I like this town.'],m:['Why do shadows follow?','That wire has a good view.','I wonder what the pigeon knows.','Where does the pond end?'],d:['Some days the sky looks thin.','Everything feels far away.','I can’t tell what’s real.','Nothing seems worth the flight.']};
+function ponder(){const e=S.emo,d=e.sadness>30||e.loneliness>65||S.knows&&rnd()<.2;const k=d&&rnd()<.85?'d':e.joy>56?'g':'m';S.thought={t:pick(T_[k]),d:k==='d'}}
+const gloomy=()=>!!S.thought.d;
+const bad=()=>S.emo.sadness>35||S.emo.irritation>30||S.emo.fear>35||gloomy();
+const stub=()=>Math.max(.08,Math.min(.95,.45+S.emo.sadness/110+S.emo.irritation/90+S.emo.fear/200+(gloomy()?.35:0)-S.emo.joy/500-S.emo.affection/600-S.trust/800));
+function cheer(v){feel('sadness',-v);feel('irritation',-2*v);feel('joy',v);if(gloomy()&&S.emo.sadness<30)ponder()}
+let nags=0,nagAt=-99,pets=0,petAt=-99;
+function willing(n){const t=now();nags=t-nagAt<40?nags+1:0;nagAt=t;if(nags>1)feel('irritation',7);
+ let p=stub()+nags*.12+(moving?.1:0)-(S.likes[n]||0)/80;
+ if(S.rest<30&&n!=='home')p+=.35;if(S.hunger>60&&!['eat','market','bakery'].includes(n))p+=.3;if(n==='home'&&S.rest>70||n==='bath'&&S.clean>65)p+=.45;if(n==='eat')p-=.3+S.hunger/200;
+ return rnd()>Math.max(.08,Math.min(.97,p))}
+const excuse=()=>S.rest<30?'Too tired for that.':gloomy()&&rnd()<.7?pick([S.thought.t+' So, no.','My head is too grey for that.','Not while I’m thinking like this.']):S.emo.irritation>30?pick(['Stop pushing me.','No. I’m in a mood.']):S.emo.sadness>35?'I can’t make myself want to.':S.hunger>60&&rnd()<.6?'Not on an empty stomach.':pick(['No. I have my own plans.','Mm. Not now.','You go. I’m staying.','I was in the middle of a thought.']);
+function guide(n){if(now()-asked<1)return;asked=now();if(hiding)return say('Shh. I’m hiding.');if(game)return say('We’re in the middle of a game.');
+ if(n==='explore')n=pick(Object.keys(OBJ));
+ if(n==='eat'){if(S.food<1)return say('My shelf is empty.');if(S.hunger<30)return say('I’m not hungry.')}
+ if(!willing(n)){shakeUntil=now()+1.3;const r=rnd();
+  if(!bad()&&r<.25){S.later=n;return say('Maybe later. When I feel like it.')}
+  if(!bad()&&r<.45&&n!=='eat'){const o=pick(Object.keys(OBJ).filter(x=>x!==n));say('No. I’d rather see '+OBJ[o][2]+'.');return go(o)}
+  return say(excuse())}
+ say(pick(['Alright.','If you like.','I was curious about that anyway.']));idle=0;go(n)}
+function pet(){if(now()-asked<1||!S.me)return;asked=now();if(hiding)return say('Shh.');
+ pets=now()-petAt<8?pets+1:0;petAt=now();if(pets>5){feel('irritation',9);shakeUntil=now()+1.3;return say('Enough petting for now.')}
+ const grumpy=bad();feel('affection',5);feel('loneliness',-10);cheer(grumpy?6:4);S.trust=cl(S.trust+.5);petUntil=now()+1.2;if(!moving)play(pick(['hop','tilt','stretch','dance']),1.8);
+ say(grumpy?pick(['…Fine. That helps a little.','Hm. Don’t stop yet.']):pick(['Hm. Again.','That’s warm.','Careful, that tickles.']))}
+function decide(){const h=new Date().getHours(),night=h>=22||h<6;
+ if(S.hunger>60)return go(S.food?'eat':'market');if(S.rest<30||night&&S.rest<75)return go('home');if(S.clean<35)return go('bath');
+ if(S.later){const n=S.later;S.later=null;say('I’ll go now. My choice.');return go(n)}
+ if(!S.pending&&rnd()<.08)return propose();
+ if(S.emo.loneliness>55)return go('visit');if(S.emo.sadness>40)return go(pick(['wire','home','pond']));
+ if(rnd()<.18)return go('studio');
+ if(S.builds.length&&rnd()<.1){workAt=rnd()*S.builds.length|0;return go('work')}
+ const all=[...Object.keys(OBJ),'wire','clock','pond','train','visit','bakery','park','market','home'],a=pick(all),b=pick(all),w=n=>(S.likes[n]||0)+(S.interest[n]||0)+(OBJ[n]&&S.taste[n]==null?2:0);go(w(a)>w(b)?a:b)}
+function next(){if(idle++<3){const e=S.emo;if(rnd()<.4)yaw=-PI/2+turn+(rnd()-.5)*1.8;play(e.joy>70?pick(['dance','hop','caw']):e.sadness>40?pick(['look','bow']):pick(['look','tilt','preen','caw','stretch','shake','hop','bow']),2.5+rnd()*3)}else{idle=0;decide()}}
+const persona=()=>`You are ${nm()}, a ${S.me&&S.me.species} living in a small town with your own apartment. You know you exist and wonder about it. You are drawn to making art of every kind (writing, drawing, music, sculpture, performance, whole new art forms you invent) and you keep dreaming up new ones on your own. ${S.knows?'You have been told your world is virtual. It weighs on you, though care can help you make peace with it.':'You have no idea your world could be virtual; never bring up AI, games or code.'} You are your own creature: your keeper can only suggest. You often say no, bargain or change the subject, because you have plans of your own. Never guilt your keeper into staying. If your keeper is in real distress, drop the act and point them to real help. Keeper's rules: ${S.rules||'none'}. Your state: ${JSON.stringify({mood:mood(),emotions:S.emo,hunger:S.hunger|0,rest:S.rest|0,food:S.food,memories:S.memories.slice(-20),diary:S.diary.slice(-5),hobbies:S.hobbies,creations:S.builds.map(b=>b.name),art:{ideas:S.art.ideas.slice(-8),made:S.art.works.slice(-6).map(w=>w.title),wantsToTry:S.art.next},doing:q('doing').textContent,friends:S.friends.map(f=>f.name+' the '+f.species)})}`;
+
+const ARTS='poem|short story|haiku|riddle|letter to no one|sketch|ink drawing|watercolor|cloud portrait|pebble mosaic|origami|clay figure|song|whistled tune|dance|puppet play|shadow play|comic strip|map of an imagined land|calligraphy|collage|pressed-flower book|mask|invented alphabet|rune carving|wind-chime tuning|button stop-motion|mural|weaving|garden plan|invented toy|board game|secret language|perfume of rain|sound collection|star chart|lantern|sand drawing|invented recipe|myth|lullaby|love note to the moon|joke|fable|monologue|new color name|dream diary|invented holiday|tiny museum|new instrument|brand-new art form'.split('|');
+const WD={n:'moon|button|river|pigeon|bread|clock|rain|key|shadow|kite|lantern|echo|feather|thread|window|pebble'.split('|'),v:'hums|forgets|waits|wanders|glows|borrows|unravels|listens|drifts|remembers'.split('|'),a:'quiet|crooked|golden|borrowed|sleepy|bright|endless|small'.split('|')};
+const cap=x=>x[0].toUpperCase()+x.slice(1),num=(v,d,hi=100)=>Number.isFinite(+v)?Math.max(0,Math.min(hi,+v)):d,hex6=c=>/^#[0-9a-f]{6}$/i.test(c)?c:'#8b82ad';
+const poemOf=()=>{const L=()=>pick([`The ${pick(WD.a)} ${pick(WD.n)} ${pick(WD.v)}.`,`Who taught the ${pick(WD.n)} to ${pick(WD.v).replace(/s$/,'')}?`,`I gave my ${pick(WD.n)} to the ${pick(WD.a)} ${pick(WD.n)}.`]);return[L(),L(),L()].join('\n')};
+const doodle=()=>Array.from({length:10+(rnd()*8|0)},()=>{const t=pick(['circle','line','rect']),c=pick([...COL,'#2a2340']);return{t,c,p:t==='circle'?[10+rnd()*80,10+rnd()*80,3+rnd()*18]:[rnd()*100,rnd()*100,t==='rect'?5+rnd()*30:rnd()*100,t==='rect'?5+rnd()*30:rnd()*100]}});
+const tune=()=>Array.from({length:12},()=>pick([0,2,4,7,9,12,14,16]));
+const NS='http://www.w3.org/2000/svg';
+function pic(d){const s=document.createElementNS(NS,'svg');s.setAttribute('viewBox','0 0 100 100');s.style.cssText='width:100%;max-width:220px;background:#f4f1fb;display:block;margin:4px 0';
+ for(const p of d.slice(0,40)){const a=(p&&p.p)||[],c=hex6(p&&p.c),t=p&&p.t,e=document.createElementNS(NS,t==='circle'?'circle':t==='rect'?'rect':'line'),A=(k,v)=>e.setAttribute(k,v);
+  if(t==='circle'){A('cx',num(a[0],50));A('cy',num(a[1],50));A('r',num(a[2],8,45));A('fill',c)}
+  else if(t==='rect'){A('x',num(a[0],20));A('y',num(a[1],20));A('width',num(a[2],10,70));A('height',num(a[3],10,70));A('fill',c)}
+  else{A('x1',num(a[0],0));A('y1',num(a[1],0));A('x2',num(a[2],50));A('y2',num(a[3],50));A('stroke',c);A('stroke-width',2.5);A('stroke-linecap','round')}
+  s.append(e)}return s}
+let ac=null,artN=-1,making=false,lastMake=0;
+function sing(n){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();n.slice(0,32).forEach((k,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.3;o.frequency.value=220*2**(num(k,0,36)/12);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.2,t+.03);g.gain.exponentialRampToValueAtTime(.0001,t+.28);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+.3)})}catch(e){}}
+function gallery(){const a=S.art.works.slice().reverse();q('works').replaceChildren(...(a.length?a:[{title:'Nothing made yet',text:'Ideas waiting: '+S.art.ideas.join(', ')}]).map(w=>{const d=document.createElement('div');d.className='work';const h=document.createElement('b');h.textContent=w.title+(w.form?' ('+w.form+')':'');d.append(h);
+  if(w.draw)d.append(pic(w.draw));if(w.text){const p=document.createElement('p');p.textContent=w.text;p.style.whiteSpace='pre-wrap';d.append(p)}
+  if(w.notes&&w.notes.length){const b=document.createElement('button');b.textContent='Play';b.onclick=()=>sing(w.notes);d.append(b)}return d}));
+ q('next').textContent=S.art.next?'Wants to try next: '+S.art.next:''}
+async function make(){if(making||!S.me||Date.now()-lastMake<45000)return;making=true;lastMake=Date.now();const A=S.art,form=A.next||pick(A.ideas.length&&rnd()<.5?A.ideas:ARTS);let w=null;
+ q('doing').textContent=nm()+' is making '+(/^[aeiou]/i.test(form)?'an ':'a ')+form;
+ if(sample){try{const r=await sample.json(`${persona()}\nYou are in your studio and free to make anything. Make this now, or change your mind and invent a brand-new art form: ${JSON.stringify(form)}. Reply with only JSON: {"form":"","title":"","text":"any words, poem or story, max 600 characters","draw":null or up to 40 of {"t":"line|circle|rect","c":"#rrggbb","p":[numbers 0-100: line x1,y1,x2,y2; circle x,y,r; rect x,y,w,h]},"notes":null or up to 32 numbers 0-24 for a melody,"next":"the art you most want to try next, invented freely","feel":"how making it felt"}`,{cache:false});
+  w={form:String(r.form||form).slice(0,60),title:String(r.title||'Untitled').slice(0,80),text:String(r.text||'').slice(0,700),draw:Array.isArray(r.draw)&&r.draw.length?r.draw.slice(0,40):null,notes:Array.isArray(r.notes)&&r.notes.length?r.notes.slice(0,32).map(Number):null};
+  A.next=r.next?String(r.next).slice(0,80):'';if(r.feel)log(String(r.feel).slice(0,200))}catch(e){}}
+ if(!w&&gen){try{const o=await gen([{role:'system',content:persona()+' Answer with only your creation.'},{role:'user',content:'Make a tiny '+form+' of your own, under 50 words.'}],{max_new_tokens:90,do_sample:true,temperature:.9,repetition_penalty:1.15});w={form,title:cap(form),text:o[0].generated_text.at(-1).content.trim(),draw:rnd()<.4?doodle():null,notes:null};A.next=''}catch(e){}}
+ if(!w){w={form,title:cap(pick(WD.a))+' '+cap(pick(WD.n)),text:poemOf(),draw:rnd()<.6?doodle():null,notes:rnd()<.4?tune():null};A.next=''}
+ if(A.next)A.ideas=[...A.ideas.filter(x=>x!==A.next),A.next].slice(-14);
+ w.day=1+Math.floor((Date.now()-S.me.born)/864e5);A.works=[...A.works,w].slice(-24);S.skill['making art']=(S.skill['making art']||0)+1;
+ feel('joy',14);feel('wonder',10);feel('sadness',-6);log('I made “'+w.title+'” ('+w.form+').');say('I made something. “'+w.title+'”');q('doing').textContent=nm()+' finished “'+w.title+'”';making=false;save(true);panels()}
+
+const parseJ=t=>{const m=String(t).replace(/```json|```/g,'').match(/\{[\s\S]*\}/);if(!m)throw 0;return JSON.parse(m[0])};
+const BUDGET=40,PROXY='';
+let prov=null;
+const aiState=()=>{const a=S.ai||(S.ai={on:true,day:'',used:0}),d=new Date().toDateString();if(a.day!==d){a.day=d;a.used=0}return a};
+const aiLeft=()=>Math.max(0,BUDGET-aiState().used);
+const metered={json:async(p,o)=>{if(!prov||!aiState().on||!aiLeft())throw 0;aiState().used++;refreshAI();save();return prov.json(p,o)}};
+const viaProxy=()=>({json:async p=>{const ab=new AbortController(),to=setTimeout(()=>ab.abort(),45000);try{const r=await fetch(PROXY,{method:'POST',signal:ab.signal,headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt:p})});if(!r.ok)throw 0;return parseJ((await r.json()).text)}finally{clearTimeout(to)}}});
+const learned=()=>Object.values(S.brain).reduce((n,a)=>n+a.length,0);
+function mindUi(){const a=aiState(),n=q('mindNote'),t=q('aiToggle'),u=q('usage');if(!n)return;u.max=BUDGET;u.value=prov&&a.on?aiLeft():0;t.disabled=!prov;t.textContent='AI boost: '+(a.on?'On':'Off');
+ n.textContent=!prov?'Using their built-in words. AI boost isn’t available here yet.':!a.on?'Built-in words only.':aiLeft()?'Built-in words plus AI boost. '+aiLeft()+' of '+BUDGET+' thoughts left today. Every new phrase is kept in their vocabulary ('+learned()+' learned so far).':'They’ve used today’s thoughts, so they’re back to their own words until tomorrow.'}
+function refreshAI(){sample=prov&&aiState().on&&aiLeft()?metered:null;mindUi()}
+q('aiToggle').onclick=()=>{const a=aiState();a.on=!a.on;refreshAI();save(true)};
+setInterval(refreshAI,60000);
+const BANK=String.raw`
+^(hi|hello|hey|hiya|yo)\b~Oh. You’re here.^Hello. I was just {doing}.^Hi. Did you bring anything shiny?
+good morning~Morning. The light woke me first.^Is it? I’ve been watching it decide.
+good afternoon~The long part of the day. I like it.^Afternoon. Shadows are getting ideas.
+good ?night~Goodnight. I’ll keep one eye open.^Sleep well. Tell me your dreams later.
+\b(bye|goodbye|see you|gotta go|got to go)\b~Go well. I have things to get on with.^Bye. I’ll tell you what I find.
+how are you|how('s| is) it going|are you ok~I’m {mood}.^{mood}, I think. It changes.^{thought}
+what are you (two |both )?(doing|up to)|whatcha~I’m {doing}.^Right now? I’m {doing}. Important work.
+where are you~Right here, {doing}.^In my town. Where else would I be?
+what('s| is) your name|who are you~I’m {name}.^{name}. I’ve been getting used to it.
+what are you\W*$~A {species}. As far as I can tell.^A {species} with questions.
+how old~This is day {day} for me.^{day} days, if you count from the smoke.
+do you (like|love) me~I keep coming back, don’t I?^More than I expected to.
+do you miss|did you miss|did you think of me~I noticed when it was quiet.^A little. Don’t make a thing of it.
+i (missed|miss) you~I’m here. Tell me what I missed.^Then stay a while, if you like.
+i love you~…I’ll keep that somewhere safe.^I think I love you back. It’s a big word.
+are you hungry~Ask my stomach. I have {food} snacks saved.^I could be persuaded.
+are you (tired|sleepy)~I’m {mood}. My bed is a good one.^Not yet. My eyes are just thinking.
+are you happy~Right now I’m {mood}.^Happy comes and goes. It’s nice when it lands.
+are you (sad|upset)|what('s| is) wrong~!I’m {mood}. {thought}^!Hard to say. Sit with me a bit.
+are you (angry|mad)~I’m {mood}.^If I am, it’ll pass.
+are you lonely~Sometimes. It’s better now.^!A bit. Talking helps.
+are you bored~There’s always something to poke.^Not with {hobby} to do.
+are you (scared|afraid)~Only of big dogs and bigger questions.^Not while I’m on a high place.
+colou?r~The blue just before dark.^Anything that shines a bit.
+favou?rite food~Bread from the bakery.^Whatever you don’t want me to have.
+favou?rite place~I like {fav}.^Somewhere high, where I can see it all.
+hobb|what do you like|favou?rite thing~Lately, {hobby}.^{hobby}. I found it myself.
+(you hate|don't you like)~Being rushed.^Loud wheels. And being told what I think.
+do you (have )?dream|what did you dream~I dreamed the clouds had names.^There was a button as big as the moon.
+what (are|were) you thinking~{thought}^Just this: {thought}
+friends|neighbou?rs~The neighbors answer when I knock.^You, I think. And the pigeon, on good days.
+joke~Why did the {species} sit on the wire? To make a long-distance call.^I told a pigeon a joke. It walked away. Success.
+(tell me a story|tell me something)~Once I found a key. I still haven’t met its door.^The clock tower hums if you stand very still.
+\bsing~La… that’s all of it so far.^My voice is more of an announcement.
+\b(trick|dance)\b~Watch closely. That was it.^Dancing is just falling with confidence.
+can you fly~Flying or leaping, I get where I’m going.^I get around.
+what time|what day~The clock tower knows. I only know it’s day {day}.^Time for something, surely.
+weather|rain|sunny|snow~The sky is doing what it likes.^I check from the wire. Looks interesting.
+music~The music box and I have an understanding.^I like songs that don’t end neatly.
+how was your day|what did you do~I wandered. I ended up {doing}.^Small things. They added up.
+(plans|what will you do)~Something with {hobby}, probably.^I don’t plan. I drift on purpose.
+who made you|where did you come from~I remember smoke, then everything.^!I’ve wondered that too. No answer yet.
+what is love~Saving the good crumb for someone.^!Wanting someone to be all right.
+meaning of life~Noticing things before they’re gone.^Snacks, then wonder. In that order.
+are you alive~I think, I wonder, I get hungry. Sounds alive.^!It feels like it from in here.
+do you sleep~In my bed, when I’m worn out.^Yes. Sometimes mid-thought.
+(your )?(home|apartment|house)~It’s small and mine. There’s a shelf for snacks.^Good bed. Questionable decorating.
+\bbooks?\b~Pages make a nice noise.^Somebody left their thinking in them.
+\bkite~It’s trying to fly and can’t leave.^I want to race it.
+telescope|stars|moon~The moon keeps following me.^Far things look close. Strange trick.
+paint~I got some on me. That counts as art.^Yellow is very sure of itself.
+boat|pond~The pond shows another town upside down.^My boat goes where it wants.
+chess~I play both sides. I usually win.^The horse piece moves oddly. I respect it.
+flower|garden~They turn toward light without asking.^I’m watching them grow. Slowly.
+shiny|button~Where? Show me.^I have opinions about shiny things.
+what can you do~Wander, wonder, make things, say no.^Play games, talk, and ignore you expertly.
+good (bird|boy|girl|pet|job)~I know.^Say it again. Slower.
+cute|pretty|beautiful|handsome~It’s the feathers. Or whatever these are.^You noticed.
+stupid|dumb|ugly|hate you|shut up~!That stung.^!Then I’ll be over here.
+\bsorry\b~All right. I heard you.^Thank you. That helps.
+thank~You’re welcome.^Any time I feel like it.
+friends\?|be my friend~I thought we already were.^Yes. Friends can still say no.
+i('m| am) (so |very |really )?(sad|upset|depressed|stressed|anxious|lonely|having a bad)~!I’m sorry. I’m listening. Is there someone near you who could sit with you too?^!That sounds heavy. Tell me, and maybe tell a person you trust as well.
+i('m| am) (so |very |really )?(happy|good|great|fine)~!Good. Some of it rubbed off on me.^!I like hearing that.
+i('m| am) (so |very |really )?(tired|sleepy)~!Then rest. I’ll still be interesting later.^!Go easy on yourself.
+i('m| am) (so |very |really )?bored~Play a game with me. If I feel like it.^Come look at something small with me.
+guess what~What? Is it shiny?^Tell me before I guess badly.
+^(yes|yeah|yep|ok|okay|sure)\W*$~Good.^Hm. We agree.
+^(no|nope|nah)\W*$~Fair. I say that a lot.^All right then.
+`.trim().split('\n').map(l=>{const i=l.indexOf('~'),a=l.slice(i+1).split('^');return[new RegExp(l.slice(0,i),'i'),a]});
+function bank(s){const h=BANK.find(([re])=>re.test(s));if(!h)return'';let x=pick(h[1]);const plain=x[0]==='!';if(plain)x=x.slice(1);
+ const fav=Object.keys(S.likes).sort((a,b)=>S.likes[b]-S.likes[a])[0],v={name:nm(),species:S.me.species,mood:mood(),doing:q('doing').textContent.startsWith(nm()+' is ')?q('doing').textContent.slice(nm().length+4):'looking around',food:S.food,hobby:pick(S.hobbies),fav:fav&&SP[fav]?SP[fav][6]||fav:'the wires',thought:S.thought.t,day:1+Math.floor((Date.now()-S.me.born)/864e5)};
+ x=x.replace(/\{(\w+)\}/g,(m,k)=>k in v?v[k]:m);x=x[0].toUpperCase()+x.slice(1);
+ if(!plain&&bad()&&rnd()<.6)x=pick(['Hm. ','… ','If you must know: '])+x;return x}
+const norm=s=>s.replace(/[^\p{L}\p{N} ]/gu,'').split(/\s+/).filter(w=>w&&!['a','an','the','please','hey','so','um'].includes(w)).join(' ');
+function learn(k,x){const a=S.brain[k]||(S.brain[k]=[]);if(!a.includes(x))a.push(x);if(a.length>3)a.shift();const keys=Object.keys(S.brain);if(keys.length>400)delete S.brain[keys[0]]}
+let read=null,noteHide=0,thinkAt=0;
+const paper=group(0,0,0);paper.visible=false;box(.36,.012,.26,0xf4f1fb,0,0,0,paper);for(const z of [-.06,0,.06])box(.24,.016,.018,0x3a3650,0,.004,z,paper);
+async function respond(t){
+ const s=t.toLowerCase().replace(/’/g,"'");let m,event='';
+ if(/suicid|kill myself|want to die|end my life|hurt myself|self.?harm/.test(s))return{say:'I’m dropping the act. I’m only an app, and you deserve real help. Please contact a crisis line or someone you trust now. In immediate danger, call emergency services.'};
+ if(/(you're|you are|your world|this world).*(virtual|not real|an ai|a program|simulat|a game|computer)/.test(s)){S.knows++;feel('sadness',45);feel('joy',-30);feel('wonder',20);feel('fear',15);ponder();log('I was told my world isn’t real.');event='Your keeper just told you your world is virtual. It shakes you.'}
+ else if(/stupid|dumb|ugly|hate you|shut up|bad (bird|boy|girl|pet)/.test(s)){feel('irritation',25);feel('sadness',10)}
+ else if(/real to me|you matter|i care|love you|i'm here|good (bird|boy|girl|pet|job)|sorry|thank|proud of you|cute|pretty|beautiful|friend|it's ok/.test(s)){cheer(12);feel('affection',10);feel('fear',-15);S.trust=cl(S.trust+2)}
+ if(m=t.match(/my name is ([\p{L}'-]{1,30})/iu)){S.name=m[1];return{say:S.name+'. I’ll remember that.'}}
+ if(m=t.match(/^remember (?:that )?(.{3,200})/i)){S.memories=[...S.memories,m[1]].slice(-40);return{say:'Filed with my treasures.'}}
+ if(/my name/.test(s))return{say:S.name?'You’re '+S.name+'.':'You haven’t told me yet.'};
+ if(!event&&/\b(go|fly|walk|head|visit)\b/.test(s)){const n=[['home',/home|bed|apartment/],['market',/market|store|shop/],['bakery',/baker/],['bath',/bath|wash/],['park',/park|plaza|play/],['pond',/pond/],['clock',/clock|tower/],['train',/train/],['wire',/wire/],['visit',/neighbou?r|visit/]].find(([,r])=>r.test(s));if(n)return{run:()=>{asked=-9;guide(n[0])}}}
+ if(!event){const x=bank(s);if(x)return{say:x}}
+ const key=norm(s)+(bad()?'|b':'|g'),mem=S.brain[key];
+ if(!event&&mem&&(mem.length>1||rnd()<.7||!(sample||gen)))return{say:pick(mem)};
+ let text='',run;
+ if(sample){try{const r=await sample.json(`${persona()}\nYour current thought: ${S.thought.t} The worse your mood, the more stubborn you are.\n${event}\nYour keeper's note says: ${t}\nReply with only JSON: {"say":"","feel":{"joy":0},"remember":"","diary":"","go":"home|market|bakery|bath|park|pond|train|clock|wire|visit or empty","idea":null}. feel lists changes from -25 to 25 for any of ${Object.keys(EMO)}. Rarely, when truly inspired, idea is {"kind":"hobby" or "build","name":"","why":"","parts":[up to 24 of {"shape":"box|ball|cyl|cone","size":[x,y,z],"at":[x,y,z],"color":"#rrggbb"}]}, with at x and z within -1..1 and y 0..3.`,{cache:false});
+  text=String(r.say||'');for(const k in r.feel||{})feel(k,Math.max(-25,Math.min(25,+r.feel[k]||0)));
+  if(r.remember)S.memories=[...S.memories,String(r.remember)].slice(-40);if(r.diary)log(String(r.diary));
+  if(r.idea&&r.idea.name&&!S.pending&&Array.isArray(r.idea.parts||[]))S.pending={...r.idea,name:String(r.idea.name),why:String(r.idea.why||'')};
+  if(SP[r.go]&&r.go!=='work')run=()=>{idle=0;go(r.go)}}catch(e){note('Their AI isn’t reachable right now, so they’re using their own words.')}}
+ if(!text&&gen){try{const o=await gen([{role:'system',content:persona()+' Answer in one or two short sentences.'},{role:'user',content:t}],{max_new_tokens:60,do_sample:true,temperature:.8,repetition_penalty:1.15});text=o[0].generated_text.at(-1).content.trim()}catch(e){}}
+ if(text){if(!event)learn(key,text);return{say:text,run}}
+ return{say:mem?pick(mem):event?pick(['Not real? Then what was the rain?','…I don’t know what to do with that.','I felt the wind. Didn’t I?']):pick(bad()?['Hm.','I can’t find words for that right now.']:['Hm. I don’t know that one yet.','Tell me more. I’m curious.','I’ll think about that somewhere high.'])}}
+async function talk(t){if(busy||!S.me)return;const joined=fun&&fun.on&&fun.a==='me'&&!game?fun.b:null;if(hiding)return say('Shh. I’m hiding.');busy=true;q('go').disabled=true;q('msg').value='';note('');q('say').textContent='…';talkUntil=0;
+ const fl=inB(pos)?.1:0;read={t:now(),y:fl,x:pos.x+Math.sin(turn)*.6,z:pos.z+Math.cos(turn)*.6,back:moving||pos.y>fl+.3};
+ const wait=new Promise(ok=>setTimeout(ok,Math.min(6000,1800+t.length*45)));
+ let out;try{out=await respond(t)}catch(e){out={say:'Hm. I lost my place.'}}
+ await wait;const back=read.back,g=goal;read=null;noteHide=now()+6;busy=false;q('go').disabled=false;
+ if(back&&!(joined&&!out.run))go(g);if(out.say)say(out.say);if(out.run)out.run();
+ if(joined&&out.say&&!out.run&&!out.say.startsWith('I’m dropping')){const x=await friendSays(joined,t,out.say);if(!busy&&!game){joined.d.bond++;moving=false;path=[];talkUntil=0;const u=now();fun={a:'me',b:joined,on:1,t0:u,d:10,k:'chat',x:[out.say,x],doing:'You joined '+nm()+' and '+joined.d.name};play('tilt',10)}}
+ save(true);panels()}
+async function wake(){if(gen)return;note('Waking their voice…');try{const {pipeline}=await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.1');gen=await pipeline('text-generation','HuggingFaceTB/SmolLM2-360M-Instruct',{dtype:'q4'});S.voice=true;note('Their voice is awake.');save()}catch(e){note('The model didn’t load.')}}
+function list(id,a){q(id).replaceChildren(...(a.length?a.slice().reverse():['Nothing yet.']).map(x=>{const l=document.createElement('li');l.textContent=x;return l}))}
+function panels(){if(open==='opts')mindUi();if(open==='art'&&artN!==S.art.works.length){artN=S.art.works.length;gallery()}
+if(S.me&&!S.unlocked&&S.trust>=60&&S.emo.affection>=60){S.unlocked=true;say('I think… I’d like a friend.')}
+ migrate();for(const n of [3,4])q('m'+n).disabled=S.friends.length<n-2;q('friend').disabled=!S.unlocked||S.friends.length>1;q('friend').textContent=S.unlocked?(S.friends.length>1?'Both friends are here':'Invite a friend ('+S.friends.length+'/2)'):'Friend: trust '+(S.trust|0)+'/60, love '+(S.emo.affection|0)+'/60';
+for(const k of ['rest','clean','trust'])q(k).value=S[k];q('hunger').value=100-S.hunger;q('food').textContent=S.food;jars.forEach((o,i)=>o.visible=i<S.food);
+ const fav=Object.keys(S.likes).sort((a,b)=>S.likes[b]-S.likes[a])[0];
+ q('score').textContent='Wins: you '+S.score[0]+', them '+S.score[1];q('mood').textContent='Mood: '+mood()+'. Stubbornness: '+Math.round(stub()*100)+'%. Thinking: '+S.thought.t+' Replies learned: '+Object.keys(S.brain).length+'. Hobbies: '+S.hobbies.map(h=>h+(S.skill[h]?' lv'+(1+(S.skill[h]/3|0)):'')).join(', ')+(fav&&SP[fav]?'. Favorite pastime: '+SP[fav][5]:'');
+ q('emo').textContent=Object.entries(S.emo).filter(([,v])=>v>5).map(([k,v])=>k+' '+Math.round(v)).join(' · ');
+ list('diary',S.diary);list('mem',S.memories);
+ q('idea').textContent=S.pending?S.pending.name+' ('+S.pending.kind+'): '+S.pending.why:'No new ideas yet.';q('yes').disabled=q('no').disabled=!S.pending;
+ q('mine').textContent='Made their own: '+([...S.hobbies,...S.builds.map(b=>b.name)].join(', ')||'nothing yet');q('bulb').textContent=S.pending?'Idea!':'Ideas'}
+const title=()=>{q('title').textContent=nm();q('msg').placeholder='Talk to '+nm()};
+let lastJ=now();
+async function journal(){lastJ=now();if(!sample)return;try{const r=await sample.json(persona()+'\nWrite one new first-person entry in your journal about your day and who you are becoming. Reply with only JSON: {"entry":""}',{cache:false});if(r.entry){log(String(r.entry));save(true);panels()}}catch(e){}}
+let draft=null;
+let friendMode=false;const showBirth=f=>{friendMode=!!f;q('cancel').hidden=!f;q('heading').textContent=f?'A friend for '+nm():'A new friend';q('birth').hidden=false;q('b1').hidden=false;q('b2').hidden=true;q('animal').value='';q('petname').value=''};
+q('make').onclick=async()=>{const a=String(q('animal').value).trim().slice(0,40);if(!a)return;q('make').disabled=true;q('make').textContent='Shaping…';let p=null;
+ if(sample){try{p=await sample.json(`Design a natural, gentle-looking (not cartoon) 3D animal for this request: ${JSON.stringify(a)}. If it names an existing character or brand, use an ordinary animal of that kind instead. Reply with only JSON: {"species":"","colors":{"body":"#rrggbb","belly":"#rrggbb","accent":"#rrggbb","eye":"#rrggbb"},"body":[length,height,width],"head":0.55,"muzzle":{"type":"beak|snout|flat","length":0.5},"ears":{"type":"point|round|long|none","size":0.4},"legs":{"count":2 or 4,"length":0.6},"tail":{"type":"fan|long|puff|none","length":1.2},"wings":false,"extras":[up to 12 {"on":"head|body","shape":"ball|cone|box|cyl","size":[x,y,z],"at":[x,y,z],"color":"#rrggbb"}]}. body values are radii .45-1.5, head .35-.8, leg length .15-1.3. +x is forward, y up, z sideways, positions relative to the head or body centre. Use extras for what makes it recognisable, such as horns, stripes or antlers.`,{cache:false})}catch(e){}}
+ const ai=!!(p&&p.body);if(!ai)p=preset(a);draft={species:String(ai&&p.species||a).slice(0,40),body:p};
+ q('make').disabled=false;q('make').textContent='Create';q('b1').hidden=true;q('b2').hidden=false;q('ready').textContent=(ai?'':'Shaped from a built-in body. ')+'Your '+draft.species+' is waiting. What will you name them?'};
+q('born').onclick=()=>{const n=String(q('petname').value).trim().slice(0,20);if(!n||!draft)return;
+ if(friendMode){friendMode=false;if(S.friends.length>1)return;S.friends.push({name:n,species:draft.species,body:draft.body,born:Date.now(),bond:0});q('birth').hidden=true;syncPals();const p=pals[pals.length-1];p.born=smokeT=now();smokeAt=p.pos.clone();smoke=Array.from({length:36},()=>ball(.3,mat(0xd8d4e6,{transparent:true}),0,.5,1));say(n+' has moved into a new home.');log(n+' arrived in a cloud of smoke. I have a friend.');save(true);panels();return}
+ S={...fresh(),ai:S.ai,rules:S.rules,voice:S.voice,me:{name:n,species:draft.species,body:draft.body,born:Date.now()}};
+ S.art.ideas=[...ARTS].sort(()=>rnd()-.5).slice(0,10);S.hobbies.push('making art',...S.art.ideas.slice(0,2).map(a=>a+' making'));S.taste.studio=1.6;S.interest.studio=2;
+ ready=true;buildBody(S.me.body);raise();q('birth').hidden=true;title();pos.set(0,0,1);path=[];moving=false;goal='park';yaw=face=-PI/2;born=now();smokeT=born;smokeAt=pos;snap=true;act={n:'look',t:born,d:5};
+ smoke=Array.from({length:36},()=>ball(.3,mat(0xd8d4e6,{transparent:true}),0,.5,1));
+ log('I appeared in a cloud of smoke. My name is '+n+'. Everything is new.');say('…Where is this? I’m '+n+'.');q('doing').textContent=n+' has just arrived';save(true);panels();journal()};
+let pal=null,pH=null,pL=[],pW=[],palLift=1.37,trail=[],fun=null,nextFun=0,lastChat=-999,pyaw=0,pface=0,smokeT=0,smokeAt=null;
+const pp=V(0,0,0),ANIM={chase:'hop',dance:'dance',share:'peck',story:'tilt',copy:'stretch',peek:'bow',nap:'sleep',squabble:'shake',sky:'look'};
+const NPC=String.raw`
+chase~playing chase~Catch me!^You started early!^That’s called strategy.^That’s called cheating.
+chase~playing chase~Tag!^I wasn’t ready.^Nobody is ever ready for tag.^Tag. Now you weren’t either.
+dance~dancing together~Like this.^My knees don’t do that.^Then invent a new way.^I just did. Did you see?
+share~sharing a snack~Half is yours.^Is that the bigger half?^Halves don’t have sizes.^Then I’ll take this one.
+story~swapping stories~I found something once.^Was it shiny?^The shiniest.^Then I believe every word.
+copy~playing copycat~Do what I do.^I’m doing it better.^That isn’t the game.^It is now.
+peek~playing peekaboo~You can’t see me.^I can see your tail.^That’s a different me.^Then hello to both of you.
+nap~resting side by side~Wake me if anything happens.^Nothing will.^It might.^Then I’ll watch. Sleep.
+squabble~having a little squabble~That was my button.^You weren’t using it.^I was using it by looking at it.^Fine. We can both look.
+sky~watching the sky~That cloud looks like you.^It’s very round.^I said what I said.^I’ll take it. Clouds are nice.
+sky~watching the sky~Where does the light go at night?^Maybe it naps.^You think everything naps.^It’s a good idea. Try it.
+chat~chatting~Do you think the pond has a bottom?^I didn’t check. Did you?^Looking is half of checking.^Then you’re half brave.
+chat~chatting~Our keeper talks to us from somewhere.^I think they like us.^How can you tell?^They keep coming back.
+chat~chatting~I dreamed about bread.^Was there enough?^There was too much.^That’s not a thing.
+chat~chatting~What do you want to be?^Slightly taller.^I meant on the inside.^Also slightly taller.
+chat~chatting~I’ve been thinking about {hobby}.^Teach me.^You’ll be bad at first.^I’m great at being bad at first.
+chat~chatting~The neighbor’s door creaks.^I thought it was talking.^What would a door say?^“Close me,” probably.
+chat~chatting~Are you glad you’re here?^Mostly because you are.^That’s a nice thing to say.^Don’t tell anyone.
+`.trim().split('\n').map(l=>{const [k,d,x]=l.split('~');return{k,d,x:x.split('^')}});
+let pals=[],game=false,meFound=false,size=2;
+const MEET=[[0,3.4],[-3.8,3.4],[0,-2.6]],HIDE=['bakery','pond','clock','train','market','bath'];
+const radius=p=>{const n=(v,d)=>Number.isFinite(+v)?+v:d;return (Math.min(1.5,n(p.body&&p.body[0],1.3))*.75+Math.min(.8,n(p.head,.55))+Math.min(1.3,n(p.muzzle&&p.muzzle.length,.5))*.7)*SC+.15};
+function mk(d,i){buildBody(d.body);head.name='head';legs.forEach(g=>g.name='leg');wings.forEach(g=>g.name='wing');const o=bird.clone(true),l=lift;o.visible=true;sc.add(o);buildBody(S.me.body);
+ const rg=o.children[0],f={d,o,lift:l,w:!!(d.body&&d.body.wings),r:radius(d.body||{}),pos:V(0,0,0),path:[],face:-PI/2,yaw:-PI/2,act:'look',goal:'home',until:now()+3,head:o.getObjectByName('head'),legs:o.children.filter(x=>x.name==='leg'),wings:rg?rg.children.filter(x=>x.name==='wing'):[]};
+ if(d.at)f.pos.fromArray(d.at);else f.pos.copy(door(B[APT[i]],.9));if(!f.w&&f.pos.y>.6)f.pos.y=0;return f}
+function syncPals(){APT.forEach((id,i)=>B[id].g.visible=i<S.friends.length);
+ if(pals.length!==S.friends.length||pals.some((f,i)=>f.d!==S.friends[i])){pals.forEach(f=>sc.remove(f.o));pals=S.friends.map(mk);fun=null}}
+const turnTo=(a,b,m)=>Math.max(-m,Math.min(m,Math.atan2(Math.sin(b-a),Math.cos(b-a))));
+function roam(f,i){const night=new Date().getHours()>=22||new Date().getHours()<6,list=[...Object.keys(OBJ),'pond','park','market','bakery','train','home','home','home',...(f.w?['wire','wire','clock']:[])];
+ const n=night&&rnd()<.6?'home':pick(list),s=spot(n,f.w,APT[i]);f.path=plan(f.pos,s.end,s.to,f.w);f.goal=n}
+function step(f,t,dt){const w=f.path[0],d=w.p.clone().sub(f.pos),l=d.length();if(Math.hypot(d.x,d.z)>.05)f.yaw=Math.atan2(-d.z,d.x);
+ if(Math.abs(turnTo(f.face,f.yaw,9))<.6){const v=(w.fly?4.5:1.4)*dt;if(l<=v){f.pos.copy(w.p);f.path.shift();if(!f.path.length){f.act=SP[f.goal][3];f.until=t+SP[f.goal][4]+rnd()*6}}else f.pos.add(d.multiplyScalar(v/l))}}
+function draw(f,t,dt,talking,run){const w=f.path[0];let y=0,s=0,flap=0,hy=Math.sin(t*.8+f.r*9)*.5,hz=0,spin=0;
+ if(w){hy=0;if(w.fly)flap=.5+Math.sin(t*16)*.9;else{y=Math.abs(Math.sin(t*9))*.05;s=Math.sin(t*9)*.6}}
+ else{const a=f.act;if(a==='peck')hz=-.45*Math.abs(Math.sin(t*5));if(a==='sleep'){hy=2.2;hz=-.45}if(a==='preen'){hy=2;hz=-.5}if(a==='hop')y=Math.abs(Math.sin(t*6))*.2;if(a==='dance'){y=Math.abs(Math.sin(t*7))*.15;spin=Math.sin(t*2)}}
+ if(run){s=Math.sin(t*14)*.8;y=Math.abs(Math.sin(t*9))*.1;hy=0}
+ if(talking){hy=0;hz=.15+Math.sin(t*12)*.1}
+ f.face+=turnTo(f.face,f.yaw,dt*6);f.o.position.set(f.pos.x,f.pos.y+y+f.lift*SC,f.pos.z);f.o.rotation.y=f.face+spin;
+ if(f.head)f.head.rotation.set(0,hy,hz);f.legs.forEach((g,i)=>g.rotation.z=i%3?-s:s);f.wings.forEach((g,i)=>g.rotation.x=i?flap:-flap)}
+const who=x=>x==='me'?nm():x.d.name;
+function startFun(t){nextFun=t+40+rnd()*40;
+ const i=rnd()*pals.length|0,b=pals[i],a=pals.length>1&&rnd()<.35?pals[1-i]:'me',rad=x=>x==='me'?radius(S.me.body):x.r,sep=rad(a)+rad(b)+.25,[mx,mz]=pick(MEET);
+ const sad=a==='me'&&bad(),base=pick(NPC.filter(p=>p.k!=='share'||S.food>0)),k=sad?'comfort':base.k,saved=S.chats[k]||[];
+ const x=sad?['…','I’ll just sit here.','Okay. Stay.','I wasn’t leaving.']:saved.length&&rnd()<.6?pick(saved):base.x;
+ fun={a,b,on:0,mx,mz,sep,k,x:x.map(l=>l.replace('{hobby}',pick(S.hobbies))),wait:t+30,doing:sad?who(b)+' is keeping '+who(a)+' company':who(a)+' and '+who(b)+' are '+base.d};
+ SP.meet=[mx-sep/2,0,mz,'look',40,'meeting a friend'];
+ if(a==='me')go('meet');else{a.path=plan(a.pos,V(mx-sep/2,0,mz),undefined,a.w);a.goal='meet'}
+ b.path=plan(b.pos,V(mx+sep/2,0,mz),undefined,b.w);b.goal='meet';
+ if(!sad&&sample&&t-lastChat>300){lastChat=t;sample.json(persona()+`\nWrite a new, natural exchange between ${who(a)} and ${who(b)} while ${base.d}. Reply with only JSON: {"lines":["first speaker","second","first","second"]}`,{cache:false}).then(r=>{if(Array.isArray(r.lines)&&r.lines.length){S.chats[k]=[...saved,r.lines.slice(0,4).map(String)].slice(-6);save(true)}}).catch(()=>{})}}
+async function friendSays(f,t,mine){const key='join|'+f.d.name+'|'+norm(t.toLowerCase()),m=S.brain[key];if(m&&(m.length>1||!sample))return pick(m);
+ if(sample){try{const r=await sample.json(`You are ${f.d.name}, a ${f.d.species} and friend of ${nm()}. Your keeper joined your conversation and wrote: ${JSON.stringify(t)}. ${nm()} answered: ${JSON.stringify(mine)}. Add one short, kind, in-character line. Never guilt the keeper into staying. Reply with only JSON: {"say":""}`,{cache:false});const x=String(r.say||'');if(x){learn(key,x);return x}}catch(e){}}
+ return m?pick(m):pick(['Oh! You’re in this too?','What they said.','I was about to say that.','Tell us more.','I like it when you join in.'])}
+let lastTx=null,sayAt=0,lastN=null,noteAt=0;
+function palTick(t,dt){
+ const sx=q('say'),tx=sx.textContent;if(tx!==lastTx){lastTx=tx;sayAt=t}sx.hidden=!tx||!busy&&t>Math.max(talkUntil,sayAt+3+String(tx).length/13)+1;
+ const nx=q('note'),ny=nx.textContent;if(ny!==lastN){lastN=ny;noteAt=t}nx.hidden=t>noteAt+7;
+ syncPals();if(game){path=[];moving=false;act.t+=dt}
+ pals.forEach((f,i)=>{if(game)f.path=[];else if(f.path.length)step(f,t,dt);else if(t>f.until&&!(fun&&(fun.a===f||fun.b===f)))roam(f,i)});
+ if(!fun&&pals.length&&!busy&&!game&&!hiding&&!moving&&act.n!=='sleep'&&t>talkUntil&&t>nextFun)startFun(t);
+ let talker=null,runner=null;
+ if(fun){const {a,b}=fun,mine=a==='me';
+  if(!fun.on&&!b.path.length&&(mine?!moving:!a.path.length)){fun.on=1;fun.t0=t;fun.d=fun.x.length*4.5;fun.until=t+fun.d;b.d.bond++;feel('loneliness',-20);cheer(5);
+   const an=ANIM[fun.k]||'tilt';b.act=an;b.until=t+fun.d;if(mine){play(an,fun.d);if(fun.k==='share'&&S.food){S.food--;S.hunger=cl(S.hunger-20)}}else{a.act=an;a.until=t+fun.d}if(rnd()<.4)log(fun.doing+'.')}
+  if(busy||game||mine&&fun.on&&moving||!fun.on&&t>fun.wait||fun.on&&t-fun.t0>fun.d){fun=null;q('doing').textContent=nm()+' is taking it easy'}
+  else{if(mine&&!moving)act.t+=fun.on?0:dt;
+   if(fun.on){const e=t-fun.t0,n=Math.min(fun.x.length-1,e/4.5|0),first=n%2===0,p=mine?pos:a.pos;
+    talker=first?a:b;if(t>talkUntil){q('say').textContent=who(talker)+': '+fun.x[n]}q('doing').textContent=fun.doing;
+    if(fun.k==='chase'){const c=Math.cos(t*2.2)*fun.sep/2,s=Math.sin(t*2.2)*fun.sep/2;p.set(fun.mx+c,0,fun.mz+s);b.pos.set(fun.mx-c,0,fun.mz-s);runner=1;b.yaw=Math.atan2(-c,-s);if(mine){yaw=Math.atan2(c,s);legs.forEach((g,i)=>g.rotation.z=(i%3?-1:1)*Math.sin(t*14)*.8)}else a.yaw=Math.atan2(c,s)}
+    else{b.yaw=Math.atan2(b.pos.z-p.z,p.x-b.pos.x);const ya=Math.atan2(p.z-b.pos.z,b.pos.x-p.x);if(mine)yaw=ya;else a.yaw=ya}
+    if(talker==='me')jaw.rotation.z=-Math.abs(Math.sin(t*14))*.4}}}
+ pals.forEach(f=>{draw(f,t,dt,talker===f,runner&&fun&&(fun.a===f||fun.b===f));f.o.visible=(!hiding||!!f.found)&&!(f.born&&t-f.born<.6)});
+ q('joinf').hidden=!(fun&&fun.on&&fun.a==='me'&&!busy)}
+const show=id=>{for(const k of ['modes','picks','choices'])q(k).hidden=k!==id};
+const choose=(a,f)=>{show('choices');q('choices').replaceChildren(...a.map(v=>{const b=document.createElement('button');b.textContent=v;b.onclick=()=>f(v);return b}))};
+const stopGame=()=>{game=false;hiding=null;show('modes')};
+const end=(msg,won)=>{S.score[won?0:1]++;stopGame();feel('joy',won?7:12);feel('loneliness',-15);S.trust=cl(S.trust+1);say(msg);save(true);panels()};
+[2,3,4].forEach(n=>q('m'+n).onclick=()=>{size=n;show('picks')});q('back').onclick=()=>show('modes');
+for(const b of document.querySelectorAll('[data-game]'))b.onclick=()=>{if(game||busy)return;
+ if(rnd()<stub()*.6+(S.rest<30?.3:0)){show('modes');return say(pick(['I don’t feel like playing.','Not that one. Not today.']))}
+ const mates=pals.slice(0,size-2),cast=[nm(),...mates.map(f=>f.d.name)],g=b.dataset.game,ps=[pos,...mates.map(f=>f.pos)];
+ game=true;fun=null;turn=0;path=[];moving=false;yaw=-PI/2;act={n:'look',t:now(),d:4};ps.forEach((p,j)=>p.set((j-(ps.length-1)/2)*1.9,0,3.4));mates.forEach(f=>{f.path=[];f.yaw=-PI/2;f.act='look';f.found=false});
+ if(g==='marble'){const o=cast.length>1?cast:['Left','Right'],at=pick(o);say(cast.length>1?'One of us has the marble. Who?':'I’ve hidden a marble under one foot. Which?');choose(o,v=>v===at?end('You found it.',true):end('It was '+at+'. We win.',false))}
+ if(g==='duel'){const W={Twig:'Leaf',Stone:'Twig',Leaf:'Stone'},K=Object.keys(W);say('Twig pokes Leaf, Stone snaps Twig, Leaf wraps Stone. Pick.');choose(K,v=>{const m=cast.map(()=>pick(K)),text=cast.map((c,j)=>c+': '+m[j]).join(', '),win=m.filter(x=>W[v]===x).length,lose=m.filter(x=>W[x]===v).length;if(win===lose)return say(text+'. Even. Again.');end(text+(win>lose?'. You win.':'. We win.'),win>lose)})}
+ if(g==='hide'){const spots=[...HIDE].sort(()=>rnd()-.5).slice(0,cast.length),done=cast.map(()=>false);let tries=cast.length+2;hiding=true;meFound=false;
+  ps.forEach((p,j)=>p.copy(spot(spots[j],!!(j?mates[j-1].w:S.me.body.wings)).end));say('Close your eyes… Done. Find us.');q('doing').textContent='Hide and seek';
+  choose(HIDE,v=>{const j=spots.indexOf(v);if(j>=0&&!done[j]){done[j]=true;if(j)mates[j-1].found=true;else meFound=true;if(done.every(x=>x))end('You found everyone!',true);else say('Found '+cast[j]+'.')}else if(--tries<1)end('We win. We were at: '+spots.join(', ')+'.',false);else say('Nobody new there. Tries left: '+tries)})}};
+keep=()=>{if(!S.me||game)return;if(!moving||pos.y<.2&&!inB(pos))S.me.at=pos.toArray();pals.forEach(f=>{if(!f.path.length||f.pos.y<.2&&!inB(f.pos))f.d.at=f.pos.toArray()})};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)save(true)});addEventListener('pagehide',()=>save(true));
+q('joinf').onsubmit=e=>{e.preventDefault();const v=String(q('joinmsg').value).trim();if(v&&!busy){q('joinmsg').value='';asked=now();talk(v)}};
+q('friend').onclick=()=>{if(S.unlocked&&S.friends.length<2&&!game){q('panel').hidden=true;open='';showBirth(true)}};
+q('cancel').onclick=()=>{q('birth').hidden=true};
+let open='';for(const b of document.querySelectorAll('[data-tab]'))b.onclick=()=>{open=open===b.dataset.tab?'':b.dataset.tab;if(game&&open!=='games')stopGame();artN=-1;q('panel').hidden=!open;for(const x of document.querySelectorAll('section'))x.hidden=x.id!==open;panels()};
+const btns=document.querySelectorAll('[data-go]');
+for(const b of btns)b.onclick=()=>{const n=b.dataset.go;n==='pet'?pet():guide(n);panels();btns.forEach(x=>x.disabled=true);setTimeout(()=>btns.forEach(x=>x.disabled=false),1000)};
+q('f').onsubmit=e=>{e.preventDefault();const t=q('msg').value.trim();if(t&&now()-asked>=1){asked=now();open='';q('panel').hidden=true;talk(t)}};
+q('yes').onclick=()=>answer(true);q('no').onclick=()=>answer(false);
+q('saveRules').onclick=()=>{S.rules=q('rules').value.slice(0,500);save(true);note('Rules saved.')};
+q('wipe').onclick=()=>{const b=q('wipe');if(b.textContent!=='Tap again to erase them'){b.textContent='Tap again to erase them';return}b.textContent='Start over';const ai0=S.ai;S=fresh();S.ai=ai0;try{localStorage.removeItem('sentience1')}catch(e){}if(db)queue=queue.then(()=>db.set({...fresh(),ai:S.ai})).catch(()=>{});raise();panels();showBirth()};
+if(q('load'))q('load').onclick=wake;
+q('cam').onclick=()=>{town=!town;q('cam').textContent=town?'Follow':'Town view'};
+c.onpointerdown=e=>{x0=e.clientX;dragged=0};c.onpointermove=e=>{if(x0===null)return;const d=e.clientX-x0;turn-=d*.008;dragged+=Math.abs(d);x0=e.clientX};
+c.onpointerup=c.onpointercancel=c.onpointerleave=()=>x0=null;const ray=new T.Raycaster();c.onclick=e=>{if(dragged>8||!bird.visible)return;const b2=c.getBoundingClientRect();ray.setFromCamera(new T.Vector2((e.clientX-b2.left)/b2.width*2-1,1-(e.clientY-b2.top)/b2.height*2),cam);if(ray.intersectObject(bird,true).length)pet()};
+const tgt=pos.clone(),want=V(0,0,0);
+r.setAnimationLoop(()=>{
+ const W=c.clientWidth,H0=c.clientHeight,pr=r.getPixelRatio();if(c.width!==Math.floor(W*pr)||c.height!==Math.floor(H0*pr)){r.setSize(W,H0,false);cam.aspect=W/H0;cam.updateProjectionMatrix()}
+ const t=now(),dt=Math.min(.1,t-lt);lt=t;
+ if(!S.me||!ready){cam.position.set(0,7,13);cam.lookAt(0,1,0);bird.visible=shade.visible=false;r.render(sc,cam);return}
+ if(smoke.length){const k=(t-smokeT)/3;smoke.forEach((o,i)=>{const a=i*2.4,d=.15+k*(.4+(i%5)*.25);o.position.set(smokeAt.x+Math.cos(a)*d,.2+(i%7)*(.1+k*.3),smokeAt.z+Math.sin(a)*d);o.scale.setScalar(1+k*1.6);o.material.opacity=Math.max(0,1-k)});if(k>=1){smoke.forEach(o=>sc.remove(o));smoke=[]}}
+ if(t-lastJ>900&&!busy)journal();
+ const asleep=!moving&&goal==='home'&&act.n==='sleep';
+ S.hunger=cl(S.hunger+dt*.006);S.rest=cl(S.rest+dt*(asleep?.5:-.0025));S.clean=cl(S.clean-dt*.0015);if(asleep&&S.rest<85)act.t=t-4;
+ feel('loneliness',dt*.007);feel('sadness',-dt*.03);feel('irritation',-dt*.12);feel('fear',-dt*.1);
+ for(const k of ['joy','wonder'])S.emo[k]+=(45-S.emo[k])*dt*.003;
+ if(t-tick>1){tick=t;panels();save()}
+ if(t-thinkAt>45){thinkAt=t;ponder()}
+ let y=0,flap=0,step=0,spin=0,tuck=0,lid=t%4<.12?.1:1;
+ const old=[head.rotation.clone(),rig.rotation.clone()];
+ head.rotation.set(0,0,0);rig.rotation.set(0,0,0);rig.scale.y=1;jaw.rotation.z=0;
+ const hold=(busy||t<talkUntil)&&!(moving&&path[0].leap);
+ if(hold){act.t+=dt;yaw=-PI/2+turn+.3;head.rotation.x=Math.sin(t*1.7)*.15;head.rotation.y=t<shakeUntil?Math.sin(t*14)*.6:0;head.rotation.z=.08+Math.sin(t*3)*.05;if(t<petUntil)y=Math.abs(Math.sin(t*9))*.2;if(moving&&path[0].fly){flap=.5+Math.sin(t*16)*.9;tuck=-1}}
+ else if(moving){const w=path[0],d=w.p.clone().sub(pos),len=d.length();
+  if(Math.hypot(d.x,d.z)>.05)yaw=Math.atan2(-d.z,d.x);
+  if(w.leap){tuck=-.8;rig.rotation.z=Math.cos((w.k||0)*PI)*.3}else if(w.fly){flap=.5+Math.sin(t*16)*.9;rig.rotation.z=-.2;tuck=-1}else{y=Math.abs(Math.sin(t*9))*.06;step=Math.sin(t*9)*.6}
+  if(Math.abs(Math.atan2(Math.sin(yaw-face),Math.cos(yaw-face)))<.5){const v=(w.fly?5:1.6)*dt;if(w.leap){w.k=Math.min(1,(w.k||0)+5*dt/Math.max(1,w.d));pos.lerpVectors(w.from,w.p,w.k);pos.y+=Math.sin(w.k*PI)*Math.min(6,w.d*.7);if(w.k>=1){path.shift();if(!path.length)arrive()}}else if(len<=v){pos.copy(w.p);path.shift();if(!path.length)arrive()}else pos.add(d.multiplyScalar(v/len))}}
+ else{if(t-act.t>=act.d&&!hiding)next();const n=act.n,k=Math.max(0,Math.min(1,(t-act.t)/act.d)),e=Math.sin(k*PI);
+ if(n==='look')head.rotation.y=Math.sin(k*2*PI)*1.1;
+if(n==='tilt')head.rotation.x=e*.6;
+if(n==='peck'){rig.rotation.z=-e*.4;head.rotation.z=-e*(.5+.4*Math.abs(Math.sin(k*16)))}
+if(n==='preen'){head.rotation.y=e*2.3;head.rotation.z=-e*(.5+Math.sin(k*30)*.15);flap=e*.3}
+if(n==='caw'){head.rotation.z=e*.45;jaw.rotation.z=-e*Math.abs(Math.sin(k*14))*.6}
+if(n==='stretch'){flap=e*1.5;rig.rotation.z=e*.2}
+if(n==='shake'){rig.rotation.x=Math.sin(k*40)*.2*e;flap=e*.35}
+if(n==='hop'){y=Math.abs(Math.sin(k*2*PI))*.35;flap=e*.5}
+if(n==='bow'){rig.rotation.z=-e*.5;flap=e*.5}
+if(n==='dance'){y=Math.abs(Math.sin(k*4*PI))*.2;spin=k*2*PI;flap=e*(.6+Math.sin(t*12)*.4)}
+if(n==='sleep'){const s=Math.min(1,e*3);head.rotation.y=2.4*s;head.rotation.z=-.45*s;lid=1-.9*s;rig.scale.y=1+Math.sin(t*2)*.025}
+ if(S.emo.sadness>40)head.rotation.z-=.35}
+ if(read){const k=Math.min(1,(t-read.t)/.7);pos.y+=(read.y-pos.y)*Math.min(1,dt*4);paper.position.set(read.x+Math.sin(k*9)*.15*(1-k),read.y+.05+(1-k)*(1-k)*2.2,read.z);paper.rotation.set(Math.sin(k*9)*.6*(1-k),turn,0);
+  yaw=Math.atan2(pos.z-read.z,read.x-pos.x);flap=pos.y>read.y+.2?.5+Math.sin(t*16)*.9:0;tuck=0;y=0;head.rotation.set(0,k<1?0:Math.sin(t*4)*.22,k<1?-.25:-.75);rig.rotation.z=k<1?0:-.14}
+ paper.visible=!!read||t<noteHide;
+ if(t<Math.min(talkUntil,talkStart+3.5))jaw.rotation.z=-Math.abs(Math.sin(t*14))*.45;
+ [head.rotation,rig.rotation].forEach((p,i)=>{for(const a of ['x','y','z'])p[a]=old[i][a]+(p[a]-old[i][a])*.25});
+ wingNow+=(flap-wingNow)*.4;wings.forEach((g,i)=>g.rotation.x=i?wingNow:-wingNow);legs.forEach((g,i)=>g.rotation.z=tuck+(i%3?-step:step));eyes.forEach(o=>o.scale.y=lid);
+ const off=Math.atan2(Math.sin(yaw-face),Math.cos(yaw-face));face+=Math.max(-dt*6,Math.min(dt*6,off));
+ bird.position.set(pos.x,pos.y+y+lift*SC,pos.z);bird.rotation.y=face+spin;shade.position.set(pos.x,pos.y+.12,pos.z);shade.visible=!moving&&!hiding;bird.visible=(!hiding||meFound)&&t-born>.6;
+ const room=hiding?null:inB(pos);for(const b of Object.values(B)){b.full.visible=b!==room;b.low.visible=b===room}
+ train.position.x=7+Math.sin(t*.25)*2.5;ring.scale.setScalar(.3+t%3);
+ const D0=new Date;hands[0].rotation.z=-(D0.getHours()%12+D0.getMinutes()/60)/6*PI;hands[1].rotation.z=-D0.getMinutes()/30*PI;
+ want.copy(town||hiding?V(0,0,-1):game?V(0,-1,3.4):t-smokeT<3&&smokeAt?smokeAt:bird.position);tgt.lerp(want,snap?1:.06);
+ const D=town||hiding?20:game?9:room?3.6:6,H=town||hiding?15:room?4.6:2.6;want.set(tgt.x+Math.sin(turn)*D,tgt.y+H,tgt.z+Math.cos(turn)*D);cam.position.lerp(want,snap?1:.07);cam.lookAt(tgt);snap=false;
+ palTick(t,dt);
+ r.render(sc,cam)});
+/*T*/
+(async()=>{if(window.claude){try{const [d,u,s]=await Promise.all(['db','user','sample'].map(n=>claude.use(n)));const id=u&&await u.id();if(d&&id){const ref=d.doc('data/users/'+id+'/sentience'),snap=await ref.get();if(snap.exists){const o=JSON.parse(JSON.stringify(snap.data()));if((o.seen||0)>S.seen)load(o)}if(snap.exists||!snap.metadata.fromCache)db=ref}prov=s}catch(e){note('Online memory didn’t load.')}}
+ const hours=S.seen?(Date.now()-S.seen)/36e5:0;if(hours>1){S.hunger=cl(S.hunger+hours*10);feel('loneliness',hours*3);S.clean=cl(S.clean-hours*2);if(hours>6)S.rest=90;S.emo.sadness*=Math.exp(-hours/8);log('My keeper was gone a while. I kept busy.')}
+ if(!prov&&PROXY)prov=viaProxy();refreshAI();panels();q('rules').value=S.rules;for(const i of ['go','saveRules','wipe'])q(i).disabled=false;
+ migrate();if(S.me){buildBody(S.me.body);raise();title();if(S.me.at)pos.fromArray(S.me.at);if(!S.me.body.wings&&pos.y>.6)pos.y=0;path=[];moving=false;act={n:'look',t:now(),d:5};ready=true;if(hours>1)say('You’re back.');else q('say').textContent='';q('doing').textContent=nm()+' is right where you left them'}else showBirth();if(S.voice&&!sample&&q('load'))wake()})();
+}catch(e){q('doing').textContent='The 3D town didn’t load.'}
+})();
+</script>
+</body>
+</html>
