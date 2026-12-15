@@ -295,14 +295,14 @@ async function make(){if(making||!S.me||Date.now()-lastMake<45000)return;making=
  feel('joy',14);feel('wonder',10);feel('sadness',-6);log('I made “'+w.title+'” ('+w.form+').');say('I made something. “'+w.title+'”');q('doing').textContent=nm()+' finished “'+w.title+'”';making=false;save(true);panels()}
 
 const parseJ=t=>{const m=String(t).replace(/```json|```/g,'').match(/\{[\s\S]*\}/);if(!m)throw 0;return JSON.parse(m[0])};
-const BUDGET=40,PROXY='';
+const BUDGET=40,PROXY='https://sentience-ai.joshuapearson210.workers.dev';
 let prov=null;
 const aiState=()=>{const a=S.ai||(S.ai={on:true,day:'',used:0}),d=new Date().toDateString();if(a.day!==d){a.day=d;a.used=0}return a};
 const aiLeft=()=>Math.max(0,BUDGET-aiState().used);
 const metered={json:async(p,o)=>{if(!prov||!aiState().on||!aiLeft())throw 0;aiState().used++;refreshAI();save();return prov.json(p,o)}};
 const viaProxy=()=>({json:async p=>{const ab=new AbortController(),to=setTimeout(()=>ab.abort(),45000);try{const r=await fetch(PROXY,{method:'POST',signal:ab.signal,headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt:p})});if(!r.ok)throw 0;return parseJ((await r.json()).text)}finally{clearTimeout(to)}}});
 const learned=()=>Object.values(S.brain).reduce((n,a)=>n+a.length,0);
-function mindUi(){const a=aiState(),n=q('mindNote'),t=q('aiToggle'),u=q('usage');if(!n)return;u.max=BUDGET;u.value=prov&&a.on?aiLeft():0;t.disabled=!prov;t.textContent='AI boost: '+(a.on?'On':'Off');
+function mindUi(){const a=aiState(),n=q('mindNote'),t=q('aiToggle'),u=q('usage');if(!n)return;u.max=BUDGET;u.value=prov&&a.on?aiLeft():0;t.disabled=!prov;t.textContent=!prov?'AI boost: Unavailable':'AI boost: '+(a.on?'On':'Off');
  n.textContent=!prov?'Using their built-in words. AI boost isn’t available here yet.':!a.on?'Built-in words only.':aiLeft()?'Built-in words plus AI boost. '+aiLeft()+' of '+BUDGET+' thoughts left today. Every new phrase is kept in their vocabulary ('+learned()+' learned so far).':'They’ve used today’s thoughts, so they’re back to their own words until tomorrow.'}
 function refreshAI(){sample=prov&&aiState().on&&aiLeft()?metered:null;mindUi()}
 q('aiToggle').onclick=()=>{const a=aiState();a.on=!a.on;refreshAI();save(true)};
@@ -607,5 +607,6 @@ if(n==='sleep'){const s=Math.min(1,e*3);head.rotation.y=2.4*s;head.rotation.z=-.
 }catch(e){q('doing').textContent='The 3D town didn’t load.'}
 })();
 </script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
 </body>
 </html>
