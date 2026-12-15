@@ -1,0 +1,5 @@
+{
+  "name": "sentience-ai",
+  "main": "ai-proxy.js",
+  "compatibility_date": "2026-12-01"
+}
