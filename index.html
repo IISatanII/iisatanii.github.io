@@ -55,7 +55,7 @@ nav button{font-size:15px;padding:9px 0;margin:6px 2px}#panel ul{max-height:none
 <section id="games" hidden><div class="grid" id="modes"><button id="m2">Duo</button><button id="m3">Trio</button><button id="m4">Quartet</button></div><div class="grid" id="picks" hidden><button data-game="marble">Marble</button><button data-game="duel">Duel</button><button data-game="hide">Hide+seek</button><button id="back">Back</button></div><div class="grid" id="choices" hidden></div><div id="score"></div></section>
 <section id="art" hidden><b>Studio</b><div id="next"></div><button data-go="studio">Invite them to the studio</button><div id="works"></div></section>
 <section id="ideas" hidden><p id="idea"></p><div class="row"><button id="yes">Allow</button><button id="no">Not now</button></div><div id="mine"></div></section>
-<section id="opts" hidden><b>Their mind</b><p id="mindNote"></p><label class="bar"><span>Thinks</span><progress id="usage" max="100"></progress></label><button id="aiToggle">AI boost: On</button><button id="aiTest">Test AI</button><button id="load">Wake their voice (large one-time download)</button><textarea id="rules" rows="3" placeholder="House rules" aria-label="House rules"></textarea><button id="saveRules" disabled>Save rules</button><button id="wipe" disabled>Start over</button></section>
+<section id="opts" hidden><b>Their mind</b><p id="mindNote"></p><label class="bar"><span>Thinks</span><progress id="usage" max="100"></progress></label><button id="aiToggle">AI boost: On</button><button id="aiTest">Test AI</button><textarea id="rules" rows="3" placeholder="House rules" aria-label="House rules"></textarea><button id="saveRules" disabled>Save rules</button></section>
 </div></div>
 <nav class="row"><button data-tab="care">Care</button><button data-tab="town">Town</button><button data-tab="talk">Talk</button><button data-tab="games">Games</button><button data-tab="mind">Mind</button><button data-tab="art">Art</button><button data-tab="ideas" id="bulb">Ideas</button><button data-tab="opts">More</button></nav>
 </main>
@@ -297,10 +297,10 @@ async function make(){if(making||!S.me||Date.now()-lastMake<45000)return;making=
 const parseJ=t=>{const m=String(t).replace(/```json|```/g,'').match(/\{[\s\S]*\}/);if(!m)throw 0;return JSON.parse(m[0])};
 const BUDGET=40,PROXY='https://sentience-ai.joshuapearson210.workers.dev';
 let prov=null,aiErr='';
-const aiState=()=>{const a=S.ai||(S.ai={on:true,day:'',used:0}),d=new Date().toDateString();if(a.day!==d){a.day=d;a.used=0}return a};
+const aiState=()=>{const a=S.ai||(S.ai={on:true,day:'',used:0}),d=new Date().toDateString()+'b';if(a.day!==d){a.day=d;a.used=0}return a};
 const aiLeft=()=>Math.max(0,BUDGET-aiState().used);
-const metered={json:async(p,o)=>{if(!prov||!aiState().on||!aiLeft())throw 0;aiState().used++;refreshAI();save();return prov.json(p,o)}};
-const viaProxy=()=>({json:async p=>{const ab=new AbortController(),to=setTimeout(()=>ab.abort(),45000);aiErr='';try{const r=await fetch(PROXY,{method:'POST',signal:ab.signal,headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt:p})});if(!r.ok){aiErr='the Worker answered '+r.status+(r.status===502?' (it can’t reach the AI, check the key)':'');throw 0}return parseJ((await r.json()).text)}catch(e){aiErr=aiErr||(e&&e.name==='AbortError'?'it took too long':'couldn’t reach the Worker or read its answer');throw e}finally{clearTimeout(to)}}});
+const metered={json:async(p,o)=>{if(!prov||!aiState().on||!aiLeft())throw 0;aiState().used++;refreshAI();try{return await prov.json(p,o)}catch(e){aiState().used=Math.max(0,aiState().used-1);refreshAI();throw e}finally{save()}}};
+const viaProxy=()=>({json:async p=>{const ab=new AbortController(),to=setTimeout(()=>ab.abort(),45000);aiErr='';try{const r=await fetch(PROXY,{method:'POST',signal:ab.signal,headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt:p})});if(!r.ok){let d='';try{d=(await r.json()).detail||''}catch(e){}aiErr='the Worker answered '+r.status+(d?': '+d.slice(0,200):'');throw 0}return parseJ((await r.json()).text)}catch(e){aiErr=aiErr||(e&&e.name==='AbortError'?'it took too long':'couldn’t reach the Worker or read its answer');throw e}finally{clearTimeout(to)}}});
 const learned=()=>Object.values(S.brain).reduce((n,a)=>n+a.length,0);
 function mindUi(){const a=aiState(),n=q('mindNote'),t=q('aiToggle'),u=q('usage');if(!n)return;u.max=BUDGET;u.value=prov&&a.on?aiLeft():0;t.disabled=!prov;q('aiTest').disabled=!prov;t.textContent=!prov?'AI boost: Unavailable':'AI boost: '+(a.on?'On':'Off');
  n.textContent=!prov?'Using their built-in words. AI boost isn’t available here yet.':!a.on?'Built-in words only.':aiLeft()?'Built-in words plus AI boost. '+aiLeft()+' of '+BUDGET+' thoughts left today. Every new phrase is kept in their vocabulary ('+learned()+' learned so far).':'They’ve used today’s thoughts, so they’re back to their own words until tomorrow.';const hb=Object.entries(S.habit||{}).filter(([,v])=>v>=1).map(([k,v])=>ACTS[k][1]+' ×'+Math.round(v)).join(', ');if(hb)n.textContent+=' Learned from you: '+hb+'.';if(aiErr&&prov)n.textContent+=' Last AI problem: '+aiErr+'.'}
@@ -437,7 +437,6 @@ async function talk(t){if(busy||!S.me)return;const joined=fun&&fun.on&&fun.a==='
  if(back&&!(joined&&!out.run))go(g);if(out.say)say(out.say);if(out.run)out.run();
  if(joined&&out.say&&!out.run&&!out.say.startsWith('I’m dropping')){const x=await friendSays(joined,t,out.say);if(!busy&&!game){joined.d.bond++;moving=false;path=[];talkUntil=0;const u=now();fun={a:'me',b:joined,on:1,t0:u,d:10,k:'chat',x:[out.say,x],doing:'You joined '+nm()+' and '+joined.d.name};play('tilt',10)}}
  save(true);panels()}
-async function wake(){if(gen)return;note('Waking their voice…');try{const {pipeline}=await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.1');gen=await pipeline('text-generation','HuggingFaceTB/SmolLM2-360M-Instruct',{dtype:'q4'});S.voice=true;note('Their voice is awake.');save()}catch(e){note('The model didn’t load.')}}
 function list(id,a){q(id).replaceChildren(...(a.length?a.slice().reverse():['Nothing yet.']).map(x=>{const l=document.createElement('li');l.textContent=x;return l}))}
 function panels(){if(open==='opts')mindUi();if(open==='art'&&artN!==S.art.works.length){artN=S.art.works.length;gallery()}
 if(S.me&&!S.unlocked&&S.trust>=60&&S.emo.affection>=60){S.unlocked=true;say('I think… I’d like a friend.')}
@@ -565,8 +564,6 @@ for(const b of btns)b.onclick=()=>{const n=b.dataset.go;n==='pet'?pet():guide(n)
 q('f').onsubmit=e=>{e.preventDefault();const t=q('msg').value.trim();if(t&&now()-asked>=1){asked=now();open='';q('panel').hidden=true;talk(t)}};
 q('yes').onclick=()=>answer(true);q('no').onclick=()=>answer(false);
 q('saveRules').onclick=()=>{S.rules=q('rules').value.slice(0,500);save(true);note('Rules saved.')};
-q('wipe').onclick=()=>{const b=q('wipe');if(b.textContent!=='Tap again to erase them'){b.textContent='Tap again to erase them';return}b.textContent='Start over';const ai0=S.ai;S=fresh();S.ai=ai0;try{localStorage.removeItem('sentience1')}catch(e){}if(db)queue=queue.then(()=>db.set({...fresh(),ai:S.ai})).catch(()=>{});raise();panels();showBirth()};
-if(q('load'))q('load').onclick=wake;
 q('cam').onclick=()=>{town=!town;q('cam').textContent=town?'Follow':'Town view'};
 c.onpointerdown=e=>{x0=e.clientX;dragged=0};c.onpointermove=e=>{if(x0===null)return;const d=e.clientX-x0;turn-=d*.008;dragged+=Math.abs(d);x0=e.clientX};
 c.onpointerup=c.onpointercancel=c.onpointerleave=()=>x0=null;const ray=new T.Raycaster();c.onclick=e=>{if(dragged>8||!bird.visible)return;const b2=c.getBoundingClientRect();ray.setFromCamera(new T.Vector2((e.clientX-b2.left)/b2.width*2-1,1-(e.clientY-b2.top)/b2.height*2),cam);if(ray.intersectObject(bird,true).length)pet()};
@@ -623,8 +620,8 @@ if(n==='sleep'){const s=Math.min(1,e*3);head.rotation.y=2.4*s;head.rotation.z=-.
 /*T*/
 (async()=>{if(window.claude){try{const [d,u,s]=await Promise.all(['db','user','sample'].map(n=>claude.use(n)));const id=u&&await u.id();if(d&&id){const ref=d.doc('data/users/'+id+'/sentience'),snap=await ref.get();if(snap.exists){const o=JSON.parse(JSON.stringify(snap.data()));if((o.seen||0)>S.seen)load(o)}if(snap.exists||!snap.metadata.fromCache)db=ref}prov=s}catch(e){note('Online memory didn’t load.')}}
  const hours=S.seen?(Date.now()-S.seen)/36e5:0;if(hours>1){S.hunger=cl(S.hunger+hours*10);feel('loneliness',hours*3);S.clean=cl(S.clean-hours*2);if(hours>6)S.rest=90;S.emo.sadness*=Math.exp(-hours/8);log('My keeper was gone a while. I kept busy.')}
- if(!prov&&PROXY)prov=viaProxy();refreshAI();panels();q('rules').value=S.rules;for(const i of ['go','saveRules','wipe'])q(i).disabled=false;
- migrate();if(S.me){buildBody(S.me.body);raise();title();if(S.me.at)pos.fromArray(S.me.at);if(!S.me.body.wings&&pos.y>.6)pos.y=0;path=[];moving=false;act={n:'look',t:now(),d:5};ready=true;if(hours>1)say('You’re back.');else q('say').textContent='';q('doing').textContent=nm()+' is right where you left them'}else showBirth();if(S.voice&&!sample&&q('load'))wake()})();
+ if(!prov&&PROXY)prov=viaProxy();refreshAI();panels();q('rules').value=S.rules;for(const i of ['go','saveRules'])q(i).disabled=false;
+ migrate();if(S.me){buildBody(S.me.body);raise();title();if(S.me.at)pos.fromArray(S.me.at);if(!S.me.body.wings&&pos.y>.6)pos.y=0;path=[];moving=false;act={n:'look',t:now(),d:5};ready=true;if(hours>1)say('You’re back.');else q('say').textContent='';q('doing').textContent=nm()+' is right where you left them'}else showBirth()})();
 }catch(e){q('doing').textContent='The 3D town didn’t load.'}
 })();
 </script>

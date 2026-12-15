@@ -7,6 +7,8 @@ export default {
     const cors = { 'Access-Control-Allow-Origin': env.ALLOW_ORIGIN || '*', 'Access-Control-Allow-Headers': 'Content-Type' };
     if (req.method === 'OPTIONS') return new Response(null, { headers: cors });
     if (req.method !== 'POST') return new Response('POST only', { status: 405, headers: cors });
+    const miss = ['AI_KEY', 'AI_URL', 'AI_MODEL'].filter(k => !env[k]);
+    if (miss.length) return new Response(JSON.stringify({ detail: 'The Worker is missing: ' + miss.join(', ') }), { status: 500, headers: { ...cors, 'Content-Type': 'application/json' } });
     const { prompt } = await req.json().catch(() => ({}));
     if (typeof prompt !== 'string' || !prompt || prompt.length > 8000) return new Response('Bad prompt', { status: 400, headers: cors });
     if (env.LIMITS) {
@@ -21,7 +23,10 @@ export default {
       body: JSON.stringify({ model: env.AI_MODEL, temperature: 0.9, max_tokens: 900,
         messages: [{ role: 'system', content: 'Reply with only valid JSON, no markdown.' }, { role: 'user', content: prompt }] })
     });
-    if (!r.ok) return new Response('Upstream error', { status: 502, headers: cors });
+    if (!r.ok) {
+      const d = (await r.text()).slice(0, 300);
+      return new Response(JSON.stringify({ detail: 'The AI service said ' + r.status + ': ' + d }), { status: 502, headers: { ...cors, 'Content-Type': 'application/json' } });
+    }
     const text = (await r.json()).choices?.[0]?.message?.content || '';
     return new Response(JSON.stringify({ text }), { headers: { ...cors, 'Content-Type': 'application/json' } });
   }
