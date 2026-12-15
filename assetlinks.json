@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "io.github.iisatanii.twa",
+        "sha256_cert_fingerprints": ["D6:EC:E2:51:21:82:EB:70:AC:60:DE:80:AB:19:D3:04:C7:26:EB:14:B8:5F:2A:E5:00:CC:2E:0F:5D:05:31:4B"]
+      }
+    }]
