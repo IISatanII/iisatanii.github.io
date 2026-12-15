@@ -55,7 +55,7 @@ nav button{font-size:15px;padding:9px 0;margin:6px 2px}#panel ul{max-height:none
 <section id="games" hidden><div class="grid" id="modes"><button id="m2">Duo</button><button id="m3">Trio</button><button id="m4">Quartet</button></div><div class="grid" id="picks" hidden><button data-game="marble">Marble</button><button data-game="duel">Duel</button><button data-game="hide">Hide+seek</button><button id="back">Back</button></div><div class="grid" id="choices" hidden></div><div id="score"></div></section>
 <section id="art" hidden><b>Studio</b><div id="next"></div><button data-go="studio">Invite them to the studio</button><div id="works"></div></section>
 <section id="ideas" hidden><p id="idea"></p><div class="row"><button id="yes">Allow</button><button id="no">Not now</button></div><div id="mine"></div></section>
-<section id="opts" hidden><b>Their mind</b><p id="mindNote"></p><label class="bar"><span>Thinks</span><progress id="usage" max="100"></progress></label><button id="aiToggle">AI boost: On</button><button id="load">Wake their voice (large one-time download)</button><textarea id="rules" rows="3" placeholder="House rules" aria-label="House rules"></textarea><button id="saveRules" disabled>Save rules</button><button id="wipe" disabled>Start over</button></section>
+<section id="opts" hidden><b>Their mind</b><p id="mindNote"></p><label class="bar"><span>Thinks</span><progress id="usage" max="100"></progress></label><button id="aiToggle">AI boost: On</button><button id="aiTest">Test AI</button><button id="load">Wake their voice (large one-time download)</button><textarea id="rules" rows="3" placeholder="House rules" aria-label="House rules"></textarea><button id="saveRules" disabled>Save rules</button><button id="wipe" disabled>Start over</button></section>
 </div></div>
 <nav class="row"><button data-tab="care">Care</button><button data-tab="town">Town</button><button data-tab="talk">Talk</button><button data-tab="games">Games</button><button data-tab="mind">Mind</button><button data-tab="art">Art</button><button data-tab="ideas" id="bulb">Ideas</button><button data-tab="opts">More</button></nav>
 </main>
@@ -69,7 +69,7 @@ const START=['button collecting','cloud watching','boat sailing'];
 const P4=(b,c,a,e,body,head,mz,ml,ears,es,n,ll,tail,tl,wings)=>({colors:{body:b,belly:c,accent:a,eye:e},body,head,muzzle:{type:mz,length:ml},ears:{type:ears,size:es},legs:{count:n,length:ll},tail:{type:tail,length:tl},wings});
 const PRE=[[/crow|raven|bird|parrot|magpie/,P4('#2a2742','#35314f','#3d3763','#8a5a14',[1.35,.85,.85],.55,'beak',.8,'none',0,2,.65,'fan',1.5,true)],[/owl/,P4('#7a5c43','#d8c3a0','#5c432f','#b9801c',[.9,1.1,.9],.7,'beak',.35,'point',.35,2,.35,'fan',.8,true)],[/cat|tiger|lion/,P4('#c98a45','#f0dcc0','#8a5a30','#5f7a2a',[1.2,.7,.65],.55,'flat',.2,'point',.45,4,.7,'long',1.6,false)],[/dog|wolf/,P4('#a9825a','#e8d8bc','#6d4c33','#3a2416',[1.3,.75,.7],.57,'snout',.55,'long',.35,4,.8,'long',1,false)],[/fox/,P4('#c8602a','#f4ead8','#4a2a1c','#7a4a10',[1.25,.65,.6],.52,'snout',.6,'point',.55,4,.65,'long',1.7,false)],[/rabbit|bunny|hare/,P4('#b9aca0','#f4efe8','#8d7d70','#3a2416',[1,.8,.7],.55,'flat',.15,'long',.65,4,.4,'puff',1,false)],[/bear|panda/,P4('#5c432f','#b89b7a','#3d2b1d','#2a1a0e',[1.35,1,.95],.68,'snout',.4,'round',.4,4,.55,'puff',.5,false)],[/dragon/,P4('#4f7a4a','#d9c27a','#8a3f35','#c98a10',[1.3,.8,.75],.55,'snout',.7,'point',.5,4,.55,'long',2,true)]];
 const preset=a=>(PRE.find(([r])=>r.test(a.toLowerCase()))||[0,P4('#8b7b9a','#e4dcec','#5c4a70','#3a2416',[1.2,.75,.7],.55,'snout',.3,'point',.35,4,.65,'long',1.1,false)])[1];
-const fresh=()=>({friends:[],friend:null,unlocked:false,chats:{},me:null,brain:{},thought:{t:'The sky is big today.',d:false},interest:{},taste:{},skill:{},score:[0,0],later:null,food:2,hunger:30,rest:80,clean:70,trust:30,emo:{...EMO},likes:{},knows:0,name:'',memories:[],diary:[],hobbies:[...START],builds:[],pending:null,rules:'',voice:false,seen:0,art:{ideas:[],works:[],next:''},ai:{on:true,day:'',used:0}});
+const fresh=()=>({friends:[],friend:null,unlocked:false,chats:{},me:null,brain:{},thought:{t:'The sky is big today.',d:false},interest:{},taste:{},skill:{},score:[0,0],later:null,food:2,hunger:30,rest:80,clean:70,trust:30,emo:{...EMO},likes:{},knows:0,name:'',memories:[],diary:[],hobbies:[...START],builds:[],pending:null,rules:'',voice:false,seen:0,art:{ideas:[],works:[],next:''},ai:{on:true,day:'',used:0},habit:{},plan:null});
 let S=fresh(),db=null,sample=null,gen=null,busy=false,saved=0,queue=Promise.resolve(),asked=-9,talkUntil=0,talkStart=0,shakeUntil=0,petUntil=0,hiding=null,town=false,x0=null,dragged=0,turn=0;
 let ready=false,keep=()=>{};
 const load=o=>{if(o){S={...fresh(),...o,emo:{...EMO,...o.emo}};S.hobbies=[...new Set([...START,...S.hobbies])]}};
@@ -253,9 +253,9 @@ function pet(){if(now()-asked<1||!S.me)return;asked=now();if(hiding)return say('
  pets=now()-petAt<8?pets+1:0;petAt=now();if(pets>5){feel('irritation',9);shakeUntil=now()+1.3;return say('Enough petting for now.')}
  const grumpy=bad();feel('affection',5);feel('loneliness',-10);cheer(grumpy?6:4);S.trust=cl(S.trust+.5);petUntil=now()+1.2;if(!moving)play(pick(['hop','tilt','stretch','dance']),1.8);
  say(grumpy?pick(['…Fine. That helps a little.','Hm. Don’t stop yet.']):pick(['Hm. Again.','That’s warm.','Careful, that tickles.']))}
-function decide(){const h=new Date().getHours(),night=h>=22||h<6;
+function decide(){const h=new Date().getHours(),night=h>=22||h<6;if(S.plan)return nextPlan();
  if(S.hunger>60)return go(S.food?'eat':'market');if(S.rest<30||night&&S.rest<75)return go('home');if(S.clean<35)return go('bath');
- if(S.later){const n=S.later;S.later=null;say('I’ll go now. My choice.');return go(n)}
+ {S.habit||(S.habit={});const hb=['tidy','friends','play','explore'].find(k=>rnd()<Math.min(.2,(S.habit[k]||0)*.04));if(hb&&!(hb==='tidy'&&!S.builds.length)){S.habit[hb]*=.85;say('I remembered you like it when I '+ACTS[hb][1]+'.');return doAct(hb)}}if(S.later){const n=S.later;S.later=null;say('I’ll go now. My choice.');return go(n)}
  if(!S.pending&&rnd()<.08)return propose();
  if(S.emo.loneliness>55)return go('visit');if(S.emo.sadness>40)return go(pick(['wire','home','pond']));
  if(rnd()<.18)return go('studio');
@@ -296,17 +296,17 @@ async function make(){if(making||!S.me||Date.now()-lastMake<45000)return;making=
 
 const parseJ=t=>{const m=String(t).replace(/```json|```/g,'').match(/\{[\s\S]*\}/);if(!m)throw 0;return JSON.parse(m[0])};
 const BUDGET=40,PROXY='https://sentience-ai.joshuapearson210.workers.dev';
-let prov=null;
+let prov=null,aiErr='';
 const aiState=()=>{const a=S.ai||(S.ai={on:true,day:'',used:0}),d=new Date().toDateString();if(a.day!==d){a.day=d;a.used=0}return a};
 const aiLeft=()=>Math.max(0,BUDGET-aiState().used);
 const metered={json:async(p,o)=>{if(!prov||!aiState().on||!aiLeft())throw 0;aiState().used++;refreshAI();save();return prov.json(p,o)}};
-const viaProxy=()=>({json:async p=>{const ab=new AbortController(),to=setTimeout(()=>ab.abort(),45000);try{const r=await fetch(PROXY,{method:'POST',signal:ab.signal,headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt:p})});if(!r.ok)throw 0;return parseJ((await r.json()).text)}finally{clearTimeout(to)}}});
+const viaProxy=()=>({json:async p=>{const ab=new AbortController(),to=setTimeout(()=>ab.abort(),45000);aiErr='';try{const r=await fetch(PROXY,{method:'POST',signal:ab.signal,headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt:p})});if(!r.ok){aiErr='the Worker answered '+r.status+(r.status===502?' (it can’t reach the AI, check the key)':'');throw 0}return parseJ((await r.json()).text)}catch(e){aiErr=aiErr||(e&&e.name==='AbortError'?'it took too long':'couldn’t reach the Worker or read its answer');throw e}finally{clearTimeout(to)}}});
 const learned=()=>Object.values(S.brain).reduce((n,a)=>n+a.length,0);
-function mindUi(){const a=aiState(),n=q('mindNote'),t=q('aiToggle'),u=q('usage');if(!n)return;u.max=BUDGET;u.value=prov&&a.on?aiLeft():0;t.disabled=!prov;t.textContent=!prov?'AI boost: Unavailable':'AI boost: '+(a.on?'On':'Off');
- n.textContent=!prov?'Using their built-in words. AI boost isn’t available here yet.':!a.on?'Built-in words only.':aiLeft()?'Built-in words plus AI boost. '+aiLeft()+' of '+BUDGET+' thoughts left today. Every new phrase is kept in their vocabulary ('+learned()+' learned so far).':'They’ve used today’s thoughts, so they’re back to their own words until tomorrow.'}
+function mindUi(){const a=aiState(),n=q('mindNote'),t=q('aiToggle'),u=q('usage');if(!n)return;u.max=BUDGET;u.value=prov&&a.on?aiLeft():0;t.disabled=!prov;q('aiTest').disabled=!prov;t.textContent=!prov?'AI boost: Unavailable':'AI boost: '+(a.on?'On':'Off');
+ n.textContent=!prov?'Using their built-in words. AI boost isn’t available here yet.':!a.on?'Built-in words only.':aiLeft()?'Built-in words plus AI boost. '+aiLeft()+' of '+BUDGET+' thoughts left today. Every new phrase is kept in their vocabulary ('+learned()+' learned so far).':'They’ve used today’s thoughts, so they’re back to their own words until tomorrow.';const hb=Object.entries(S.habit||{}).filter(([,v])=>v>=1).map(([k,v])=>ACTS[k][1]+' ×'+Math.round(v)).join(', ');if(hb)n.textContent+=' Learned from you: '+hb+'.';if(aiErr&&prov)n.textContent+=' Last AI problem: '+aiErr+'.'}
 function refreshAI(){sample=prov&&aiState().on&&aiLeft()?metered:null;mindUi()}
 q('aiToggle').onclick=()=>{const a=aiState();a.on=!a.on;refreshAI();save(true)};
-setInterval(refreshAI,60000);
+q('aiTest').onclick=async()=>{const n=q('mindNote');n.textContent='Testing their AI…';try{await prov.json('Reply with only JSON: {"ok":true}');aiErr='';n.textContent='The AI answered. It’s connected.'}catch(e){n.textContent='The AI test failed: '+(aiErr||'no answer')+'.'}setTimeout(mindUi,7000)};setInterval(refreshAI,60000);
 const BANK=String.raw`
 ^(hi|hello|hey|hiya|yo)\b~Oh. You’re here.^Hello. I was just {doing}.^Hi. Did you bring anything shiny?
 good morning~Morning. The light woke me first.^Is it? I’ve been watching it decide.
@@ -386,6 +386,27 @@ const norm=s=>s.replace(/[^\p{L}\p{N} ]/gu,'').split(/\s+/).filter(w=>w&&!['a','
 function learn(k,x){const a=S.brain[k]||(S.brain[k]=[]);if(!a.includes(x))a.push(x);if(a.length>3)a.shift();const keys=Object.keys(S.brain);if(keys.length>400)delete S.brain[keys[0]]}
 let read=null,noteHide=0,thinkAt=0;
 const paper=group(0,0,0);paper.visible=false;box(.36,.012,.26,0xf4f1fb,0,0,0,paper);for(const z of [-.06,0,.06])box(.24,.016,.018,0x3a3650,0,.004,z,paper);
+const ACTS={wash:[/\b(wash|bath|shower)\b|clean (up )?yourself/,'wash up','bath'],tidy:[/\b(clean|tidy|sweep|declutter|neaten|organi[sz]e|straighten|pick up)\b/,'tidy up'],rest:[/\b(rest|sleep|nap|relax|take a break|slow down)\b/,'rest','home'],eat:[/\b(eat|snack|have lunch|have dinner)\b/,'eat','eat'],friends:[/\b(friends?|neighbou?rs?|socialize)\b/,'see friends','visit'],play:[/\b(play|have fun|enjoy yourself)\b/,'play','park'],explore:[/\b(explore|wander|look around)\b/,'explore'],build:[/\b(build|create|construct|make something)\b/,'build']};
+const FACT={tidy:()=>[S.builds.length>0,S.builds.length?'I do have '+S.builds.length+' build'+(S.builds.length>1?'s':'')+' out there':'there’s hardly anything of mine out there'],rest:()=>[S.rest<55,S.rest<55?'I am tired':'I’m not tired'],eat:()=>[S.hunger>45,S.hunger>45?'I am hungry':'I’m not hungry'],wash:()=>[S.clean<55,S.clean<55?'I could use it':'I’m already clean']};
+const reflectP=x=>x.replace(/\byourself\b/gi,'myself').replace(/\byou're\b/gi,'I’m').replace(/\byour\b/gi,'my').replace(/\byou\b/gi,'I').replace(/[.!?]+$/,'').trim();
+const capF=x=>x[0].toUpperCase()+x.slice(1);
+const heightOf=b=>Math.max(0,...(b.parts||[]).map(p=>(+(p.at&&p.at[1])||0)+((p.size&&+p.size[1])||.3)/2));
+function grasp(t,s){const a=Object.keys(ACTS).find(k=>ACTS[k][0].test(s));if(!a)return null;
+ const w=t.match(/\b(?:because of|because|since|so that|cause)\s+(.{3,100})/i),
+ ask=/\b(please|can you|could you|would you|will you|you (should|need to|ought to|must|have to|could)|i want you to|i'd like you to|let's|why don't you|try to|nice if you|wish you would|help if you)\b/.test(s)||ACTS[a][0].test(s.split(/\s+/).slice(0,2).join(' '));
+ return ask?{a,why:w?reflectP(w[1]):''}:null}
+async function ponderAsk(u,t){const{a,why}=u,[y,f]=(FACT[a]||(()=>[true,'']))(),V=ACTS[a][1],ok=y?(willing(a)||rnd()<.7):!!why&&willing(a)&&rnd()<.5;
+ S.habit||(S.habit={});S.habit[a]=(S.habit[a]||0)+(ok?1:.4);S.memories=[...S.memories,'My keeper asked me to '+V+(why?' because '+why:'')+'.'].slice(-40);
+ log('I was asked to '+V+(why?' ('+why+')':'')+'. '+(ok?'I agreed.':'I held back.'));if(ok)S.trust=cl(S.trust+1);
+ let say=ok?(why?pick(['Hm, '+why+'. Fair point. ','I see. '+capF(why)+'. ']):'')+(f&&y?capF(f)+'. ':'')+pick(['I’ll '+V+'.','Alright, I’ll '+V+'.']):(why?'I hear you about '+why+'. ':'')+(f&&!y?capF(f)+'. ':'')+(y&&bad()?excuse():pick(['Not now.','Maybe later.']));
+ if(sample){try{const r=await sample.json(`${persona()}\nYour keeper said: "${t}". You understood they want you to ${V}${why?' because '+why:''}. You ${ok?'decided to do it':'decided not to right now'}. Facts: ${f||'none'}. Reply with only JSON: {"say":"one or two sentences in your own voice that show you understood why"}`,{cache:false});if(r.say)say=String(r.say)}catch(e){}}
+ return ok?{say,run:()=>doAct(a)}:{say}}
+function doAct(a){idle=0;if(a==='tidy'){if(S.builds.length){S.plan={i:0};nextPlan()}return}
+ if(a==='build'){setTimeout(()=>{if(!S.pending&&!busy)propose()},2500);return}
+ go(ACTS[a][2]||pick(Object.keys(OBJ)))}
+function nextPlan(){const p=S.plan;if(!p)return;const n=Math.min(3,S.builds.length);
+ if(p.i<n){workAt=p.i++;return go('work')}
+ S.plan=null;S.builds.sort((x,y)=>heightOf(x)-heightOf(y));raise();feel('joy',12);S.trust=cl(S.trust+2);log('I straightened my builds into neat rows.');say('There. Neat rows, shortest to tallest.');save(true)}
 async function respond(t){
  const s=t.toLowerCase().replace(/’/g,"'");let m,event='';
  if(/suicid|kill myself|want to die|end my life|hurt myself|self.?harm/.test(s))return{say:'I’m dropping the act. I’m only an app, and you deserve real help. Please contact a crisis line or someone you trust now. In immediate danger, call emergency services.'};
@@ -396,15 +417,15 @@ async function respond(t){
  if(m=t.match(/^remember (?:that )?(.{3,200})/i)){S.memories=[...S.memories,m[1]].slice(-40);return{say:'Filed with my treasures.'}}
  if(/my name/.test(s))return{say:S.name?'You’re '+S.name+'.':'You haven’t told me yet.'};
  if(!event&&/\b(go|fly|walk|head|visit)\b/.test(s)){const n=[['home',/home|bed|apartment/],['market',/market|store|shop/],['bakery',/baker/],['bath',/bath|wash/],['park',/park|plaza|play/],['pond',/pond/],['clock',/clock|tower/],['train',/train/],['wire',/wire/],['visit',/neighbou?r|visit/]].find(([,r])=>r.test(s));if(n)return{run:()=>{asked=-9;guide(n[0])}}}
- if(!event){const x=bank(s);if(x)return{say:x}}
+ {const u=!event&&grasp(t,s);if(u)return await ponderAsk(u,t)}if(!event){const x=bank(s);if(x)return{say:x}}
  const key=norm(s)+(bad()?'|b':'|g'),mem=S.brain[key];
  if(!event&&mem&&(mem.length>1||rnd()<.7||!(sample||gen)))return{say:pick(mem)};
  let text='',run;
- if(sample){try{const r=await sample.json(`${persona()}\nYour current thought: ${S.thought.t} The worse your mood, the more stubborn you are.\n${event}\nYour keeper's note says: ${t}\nReply with only JSON: {"say":"","feel":{"joy":0},"remember":"","diary":"","go":"home|market|bakery|bath|park|pond|train|clock|wire|visit or empty","idea":null}. feel lists changes from -25 to 25 for any of ${Object.keys(EMO)}. Rarely, when truly inspired, idea is {"kind":"hobby" or "build","name":"","why":"","parts":[up to 24 of {"shape":"box|ball|cyl|cone","size":[x,y,z],"at":[x,y,z],"color":"#rrggbb"}]}, with at x and z within -1..1 and y 0..3.`,{cache:false});
+ if(sample){try{const r=await sample.json(`${persona()}\nYour current thought: ${S.thought.t} You have ${S.builds.length} builds out. Things your keeper has taught you to do: ${Object.keys(S.habit||{}).join(', ')||'nothing yet'}. The worse your mood, the more stubborn you are.\n${event}\nYour keeper's note says: ${t}\nReply with only JSON: {"say":"","feel":{"joy":0},"remember":"","diary":"","go":"home|market|bakery|bath|park|pond|train|clock|wire|visit or empty","idea":null}. feel lists changes from -25 to 25 for any of ${Object.keys(EMO)}. Rarely, when truly inspired, idea is {"kind":"hobby" or "build","name":"","why":"","parts":[up to 24 of {"shape":"box|ball|cyl|cone","size":[x,y,z],"at":[x,y,z],"color":"#rrggbb"}]}, with at x and z within -1..1 and y 0..3.`,{cache:false});
   text=String(r.say||'');for(const k in r.feel||{})feel(k,Math.max(-25,Math.min(25,+r.feel[k]||0)));
   if(r.remember)S.memories=[...S.memories,String(r.remember)].slice(-40);if(r.diary)log(String(r.diary));
   if(r.idea&&r.idea.name&&!S.pending&&Array.isArray(r.idea.parts||[]))S.pending={...r.idea,name:String(r.idea.name),why:String(r.idea.why||'')};
-  if(SP[r.go]&&r.go!=='work')run=()=>{idle=0;go(r.go)}}catch(e){note('Their AI isn’t reachable right now, so they’re using their own words.')}}
+  if(SP[r.go]&&r.go!=='work')run=()=>{idle=0;go(r.go)}}catch(e){note('Their AI isn’t reachable ('+(aiErr||'no answer')+'), so they’re using their own words.')}}
  if(!text&&gen){try{const o=await gen([{role:'system',content:persona()+' Answer in one or two short sentences.'},{role:'user',content:t}],{max_new_tokens:60,do_sample:true,temperature:.8,repetition_penalty:1.15});text=o[0].generated_text.at(-1).content.trim()}catch(e){}}
  if(text){if(!event)learn(key,text);return{say:text,run}}
  return{say:mem?pick(mem):event?pick(['Not real? Then what was the rain?','…I don’t know what to do with that.','I felt the wind. Didn’t I?']):pick(bad()?['Hm.','I can’t find words for that right now.']:['Hm. I don’t know that one yet.','Tell me more. I’m curious.','I’ll think about that somewhere high.'])}}
