@@ -2,6 +2,7 @@
   "name": "sentience-ai",
   "main": "ai-proxy.js",
   "compatibility_date": "2026-12-01",
+  "keep_vars": true,
   "vars": {
     "AI_URL": "https://api.groq.com/openai/v1/chat/completions",
     "AI_MODEL": "llama-3.3-70b-versatile",
