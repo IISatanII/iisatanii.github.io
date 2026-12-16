@@ -598,6 +598,7 @@ function tierUp(n,t){feel('joy',25);feel('wonder',10);log('I reached '+TIERS[t]+
  say('I’ve reached '+TIERS[t]+' in '+n+'!'+(n==='building'&&unlockText(t)?' I can build '+unlockText(t)+' now.':''))}
 function pickSite(w,d,type){const lanes=[...Object.entries(SP).filter(([k])=>k!=='site').map(([,v])=>[v[0],v[2]]),...Object.values(B).map(b=>[b.x,b.z+b.d/2+.7]),[pos.x,pos.z]],occ=[...Object.values(B).map(b=>[b.x,b.z,b.w,b.d]),...S.builds.map((b,i)=>{const L=b.at||SLOTS[i];return[L[0],L[1],2,2]})],lw=[...(S.town||[])].reverse().find(Q=>Q.type==='wall');let best=null,bs=-1e9;
  for(let x=-11;x<=11;x++)for(let z=-9;z<=9;z++){
+  if(type!=='wall'&&Math.hypot(x,z)<3.2)continue;
   if(occ.some(o=>Math.abs(x-o[0])<(w+o[2])/2+1.2&&Math.abs(z-o[1])<(d+o[3])/2+1.2))continue;
   if([[0,0],[w/2,d/2],[-w/2,d/2],[w/2,-d/2],[-w/2,-d/2]].some(([a,c])=>solid(x+a,z+c)))continue;
   if(lanes.some(l=>Math.abs(x-l[0])<w/2+1.2&&Math.abs(z-l[1])<d/2+1.2))continue;
