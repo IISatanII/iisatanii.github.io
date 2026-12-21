@@ -42,14 +42,13 @@ nav button{font-size:15px;padding:9px 0;margin:6px 2px}#panel ul{max-height:none
 <style>#birth{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(10,8,18,.7);z-index:5}#birth .px{width:100%;max-width:360px}#birth input{width:calc(100% - 6px)}</style>
 <style>nav button{font-size:12px}.work{margin:10px 0;padding-bottom:6px;border-bottom:2px dashed var(--dim)}.work p{margin:4px 0}</style>
 <style>#joinf{pointer-events:auto}#joinf button{flex:0 0 70px}#usage{--c:#8a6fd6}#mindNote{margin:6px 3px}</style>
-<style>#top{display:flex;align-items:center;gap:8px}#top h1{flex:1;min-width:0;margin:6px 3px}#fpbtn{margin:6px 3px;padding:8px 10px;font-size:16px;white-space:nowrap}#fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .25s linear;z-index:40}#fpui{position:absolute;inset:0;z-index:6;pointer-events:none;display:none}body.fp #fpui{display:block}body.fp nav,body.fp #panel,body.fp #joinf{display:none!important}body.fp .view canvas{touch-action:none}#stick{position:absolute;left:22px;bottom:26px;width:112px;height:112px;border-radius:50%;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.4);pointer-events:auto;touch-action:none}#knob{position:absolute;left:36px;top:36px;width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.55);pointer-events:none}#fpbar{position:absolute;right:14px;bottom:26px;display:flex;flex-direction:column;align-items:flex-end;pointer-events:auto;color:#fff;text-shadow:0 0 4px #000}#fpbar .row{flex-direction:column}#fpchat{position:absolute;left:10px;right:10px;bottom:150px;pointer-events:auto}</style>
+<style>#top{display:flex;align-items:center;gap:8px}#top h1{flex:1;min-width:0;margin:6px 3px}#fpbtn{position:absolute;top:10px;right:10px;z-index:8;margin:0;padding:6px 9px;font-size:13px;white-space:nowrap}#cam{position:static;margin:0}#fade{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .25s linear;z-index:40}#fpui{position:absolute;inset:0;z-index:6;pointer-events:none;display:none}body.fp #fpui{display:block}body.fp nav,body.fp #panel,body.fp #joinf{display:none!important}body.fp .view canvas{touch-action:none}#stick{position:absolute;left:22px;bottom:26px;width:112px;height:112px;border-radius:50%;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.4);pointer-events:auto;touch-action:none}#knob{position:absolute;left:36px;top:36px;width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.55);pointer-events:none}#fpbar{position:absolute;right:14px;bottom:26px;display:flex;flex-direction:column;align-items:flex-end;pointer-events:auto;color:#fff;text-shadow:0 0 4px #000}#fpbar .row{flex-direction:column}#fpchat{position:absolute;left:140px;right:130px;bottom:98px;pointer-events:auto}body.fp #note,body.fp #doing{display:none!important}body.fp #hud{bottom:8px}body.fp #say{position:absolute;left:4px;right:4px;bottom:150px;top:auto;text-align:center}#ubub{position:absolute;left:12px;right:12px;bottom:214px;text-align:center;color:#ffe9a8;text-shadow:0 0 4px #000;font-size:14px}#fpVoice{position:absolute;top:10px;left:10px;pointer-events:auto;margin:0;padding:4px 7px;font-size:11px}</style>
 </head>
 <body>
-<div id="fade"></div>
 <main>
-<div id="top"><h1 id="title">New friend</h1><button id="fpbtn">《 Descend 》</button></div>
-<div class="px view"><canvas id="crow" aria-label="Tap to pet, drag to look around"></canvas><div id="hud"><div id="doing">Waking up…</div><p class="px" id="say">…</p><div id="note" role="status"></div><form id="joinf" class="row" hidden><input id="joinmsg" maxlength="200" placeholder="Join their chat" aria-label="Join their chat" autocomplete="off"><button>Join</button></form></div>
-<div id="fpui"><div id="stick"><div id="knob"></div></div><div id="fpbar" hidden><span id="fpnear"></span><div class="row"><button id="fpTalk">Talk</button><button id="fpJoin" hidden>Join conversation</button></div></div><form id="fpchat" class="row" hidden><input id="fpmsg" maxlength="200" autocomplete="off" aria-label="Say something"><button>Send</button></form></div>
+<h1 id="title" hidden>New friend</h1>
+<div class="px view"><button id="fpbtn">《 Descend 》</button><div id="fade"></div><canvas id="crow" aria-label="Tap to pet, drag to look around"></canvas><div id="hud"><div id="doing">Waking up…</div><p class="px" id="say">…</p><div id="note" role="status"></div><form id="joinf" class="row" hidden><input id="joinmsg" maxlength="200" placeholder="Join their chat" aria-label="Join their chat" autocomplete="off"><button>Join</button></form></div>
+<div id="fpui"><button id="fpVoice">Voice: On</button><div id="ubub" hidden></div><div id="stick"><div id="knob"></div></div><div id="fpbar" hidden><span id="fpnear"></span><div class="row"><button id="fpTalk">Speak</button><button id="fpType">Type</button><button id="fpJoin" hidden>Join conversation</button></div></div><form id="fpchat" class="row" hidden><input id="fpmsg" maxlength="200" autocomplete="off" aria-label="Say something"><button>Send</button></form></div>
 <div class="px" id="panel" hidden>
 <section id="care" hidden><label class="bar"><span>Rest</span><progress id="rest" max="100"></progress></label><label class="bar"><span>Full</span><progress id="hunger" max="100"></progress></label><label class="bar"><span>Clean</span><progress id="clean" max="100"></progress></label><label class="bar"><span>Trust</span><progress id="trust" max="100"></progress></label><div class="grid"><button data-go="pet">Pet</button><button data-go="eat">Feed (<b id="food">0</b>)</button><button data-go="home">Sleep</button><button data-go="bath">Wash</button><button data-go="park">Play</button><button data-go="market">Get food</button></div><button id="friend" disabled>Friend</button></section>
 <section id="talk" hidden><form id="f" class="row"><input id="msg" placeholder="Talk to your friend" aria-label="Talk to your friend" autocomplete="off" maxlength="500"><button id="go" disabled>Say</button></form></section>
@@ -82,7 +81,7 @@ const note=t=>q('note').textContent=t;
 function save(force){if(!S.me||!ready)return;keep();S.seen=Date.now();const j=JSON.stringify(S);try{localStorage.setItem('sentience1',j)}catch(e){}if(db&&(force||Date.now()-saved>30000)){saved=Date.now();queue=queue.then(()=>db.set(JSON.parse(j))).catch(()=>{})}}
 const feel=(k,v)=>{if(k in S.emo){v=+v||0;const P=persS();if(['sadness','fear','irritation','loneliness'].includes(k)){v*=v>0?.7+.6*P.n:1.3-.6*P.n;if(k==='loneliness'&&v>0)v*=.6+.8*P.e}else if(v>0)v*=.8+.4*({joy:P.e,wonder:P.o,affection:P.a}[k]||.5);if(v>0)v*=1-S.emo[k]/140;S.emo[k]=cl(S.emo[k]+v);if(v>=8&&['sadness','fear','irritation'].includes(k))shock(k,v)}};
 const mood=()=>{const e=S.emo;return e.sadness>40?'heavy-hearted':e.irritation>40?'cross':e.fear>40?'uneasy':S.rest<30?'sleepy':S.hunger>60?'hungry':e.loneliness>55?'lonely':e.wonder>65?'full of wonder':e.joy>65?'joyful':e.affection>60?'fond':'curious'};
-const say=t=>{if(!COMM.test(t))track('phrase',t);q('say').textContent=t;lastTx=null;talkStart=now();talkUntil=talkStart+Math.min(15,3+t.length/13)};
+const say=t=>{if(t&&typeof fp!=='undefined'&&fp.on)voxSay(t);if(!COMM.test(t))track('phrase',t);q('say').textContent=t;lastTx=null;talkStart=now();talkUntil=talkStart+Math.min(15,3+t.length/13)};
 const log=t=>{if(S.me&&subHas('diary',t))return;S.diary=[...S.diary,'Day '+(S.me?1+Math.floor((Date.now()-S.me.born)/864e5):1)+': '+t].slice(-40);track('diary',t)};
 try{
 const T=THREE,r=new T.WebGLRenderer({canvas:c,antialias:true});r.setPixelRatio(Math.min(devicePixelRatio,2));
@@ -614,8 +613,8 @@ function proposeTown(){const t=tierOf('building'),TW=S.town||[];if(t<1||S.pendin
 function startTown(p){const sp=BT[p.type],TW=S.town||(S.town=[]),warm=[0xc9b79c,0x9fb1c4,0xd4a88a,0xc2c98f];TW.push({type:p.type,name:p.name,x:p.x,z:p.z,w:sp.w,d:sp.d,col:p.type==='tower'||p.type==='wall'||p.type==='keep'?0xaaa6b8:pick(warm),top:pick([0x8a3f35,0x3f5a7a,0x7a4a66]),p:.05});S.proj=TW.length-1;raiseTown();setSite(S.proj);go('site')}
 function setSite(i){const Q=(S.town||[])[i];if(Q)SP.site=[Q.x,0,Q.z+Q.d/2+1.1,'peck',3,'building the '+Q.name.toLowerCase()]}
 function townMesh(Q,i){const id='t'+i;if(B[id])return;let g;
- if(Q.type==='tower'||Q.type==='keep'){g=group(Q.x,0,Q.z);const full=group(0,0,0,g),low=group(0,0,0,g),h=Q.type==='keep'?3.4:2.8,r=Q.w/2;low.visible=false;cyl(r*.9,r,h,Q.col,0,h/2,0,full,16);cyl(r*1.25,r*1.1,.3,Q.col,0,h,0,full,16);for(let k=0;k<6;k++){const a=k*Math.PI/3;box(.28,.3,.28,Q.col,Math.cos(a)*r*1.1,h+.3,Math.sin(a)*r*1.1,full)}box(.35,.7,.05,glow,0,h*.7,r*.92,full);B[id]={g,full,low,x:Q.x,z:Q.z,w:Q.w,d:Q.d}}
- else if(Q.type==='wall'){g=group(Q.x,0,Q.z);const full=group(0,0,0,g),low=group(0,0,0,g);low.visible=false;box(Q.w,.9,Q.d,Q.col,0,.45,0,full);for(let k=-1;k<=1;k++)box(.6,.3,Q.d,Q.col,k*Q.w/3,1.05,0,full);B[id]={g,full,low,x:Q.x,z:Q.z,w:Q.w,d:Q.d}}
+ if(Q.type==='tower'||Q.type==='keep'){g=group(Q.x,0,Q.z);const full=group(0,0,0,g),low=group(0,0,0,g),h=Q.type==='keep'?3.4:2.8,r=Q.w/2;low.visible=false;cyl(r*.9,r,h,Q.col,0,h/2,0,full,16);cyl(r*1.25,r*1.1,.3,Q.col,0,h,0,full,16);for(let k=0;k<6;k++){const a=k*Math.PI/3;box(.28,.3,.28,Q.col,Math.cos(a)*r*1.1,h+.3,Math.sin(a)*r*1.1,full)}box(.35,.7,.05,glow,0,h*.7,r*.92,full);B[id]={g,full,low,x:Q.x,z:Q.z,w:Q.w,d:Q.d,noenter:1}}
+ else if(Q.type==='wall'){g=group(Q.x,0,Q.z);const full=group(0,0,0,g),low=group(0,0,0,g);low.visible=false;box(Q.w,.9,Q.d,Q.col,0,.45,0,full);for(let k=-1;k<=1;k++)box(.6,.3,Q.d,Q.col,k*Q.w/3,1.05,0,full);B[id]={g,full,low,x:Q.x,z:Q.z,w:Q.w,d:Q.d,noenter:1}}
  else{g=house(id,Q.x,Q.z,Q.w,Q.d,Q.col,Q.top);if(Q.type==='shop'){box(Q.w*.7,.1,.7,Q.top,0,1.5,Q.d/2+.35,g);for(const[k,c]of[[-.6,0xd9893f],[0,0x6da34d],[.6,0xb04a3c]])ball(.2,c,k,.8,Q.d/2-.1,g)}}}
 function raiseTown(){(S.town||[]).forEach((Q,i)=>{townMesh(Q,i);const m=B['t'+i];if(m)m.g.scale.y=Math.max(.05,Q.p)})}
 function buildStep(){const Q=(S.town||[])[S.proj];if(!Q){S.proj=null;return}Q.p=Math.min(1,Q.p+.17);const m=B['t'+S.proj];if(m)m.g.scale.y=Math.max(.05,Q.p);play('peck',3);
@@ -745,16 +744,16 @@ function fpBeam(){if(!fp.beam){fp.beam=new T.Mesh(new T.CylinderGeometry(1.2,1.2
 function fpFade(on,cb,ms=260){q('fade').style.opacity=on?1:0;if(cb)setTimeout(cb,ms)}
 function fpSpawn(){for(let i=0;i<16;i++){const a=rnd()*PI*2,r=5+rnd()*3,x=pos.x+Math.cos(a)*r,z=pos.z+Math.sin(a)*r;if(!solid(x,z)&&Math.hypot(x,z)<HALF()-2){fp.x=x;fp.z=z;fp.yaw=Math.atan2(x-pos.x,z-pos.z);return}}fp.x=pos.x+4;fp.z=pos.z;fp.yaw=Math.PI/2}
 function descend(){if(fp.busy||fp.on||!S.me||!ready||game||!q('birth').hidden)return;fp.busy=1;q('fpbtn').disabled=true;open='';q('panel').hidden=true;for(const x of document.querySelectorAll('section'))x.hidden=true;
- fpFade(1,()=>{document.body.classList.add('fp');fpSpawn();fp.on=1;fp.desc=0;fp.up=0;fp.pitch=-.9;fp.y=fp.y0;fp.sx=fp.sy=0;fp.greeted=0;q('fpchat').hidden=true;q('fpbtn').textContent='《 Ascend 》';setTimeout(()=>{fpFade(0);fp.busy=0;q('fpbtn').disabled=false},150)})}
-function ascend(){if(fp.busy||!fp.on)return;fp.busy=1;q('fpbtn').disabled=true;fp.desc=1;fp.up=1;fp.upT=0;fpBeam().visible=true;q('fpchat').hidden=true;
- setTimeout(()=>fpFade(1,()=>{fp.on=0;fp.up=0;fpBeam().visible=false;document.body.classList.remove('fp');cam.rotation.order='XYZ';snap=true;q('fpbtn').textContent='《 Descend 》';fp.sx=fp.sy=0;fp.keys={};setTimeout(()=>{fpFade(0);fp.busy=0;q('fpbtn').disabled=false},150)}),1350)}
-function fpNear(){const d=Math.hypot(pos.x-fp.x,pos.z-fp.z),conv=!!(fun&&fun.on&&fun.a==='me'&&!game),near=d<3.8,join=conv&&d<9;q('fpbar').hidden=!near&&!join;q('fpJoin').hidden=!join;q('fpTalk').hidden=!near;q('fpnear').textContent=near?nm()+' is right here.':join?nm()+' is talking with a friend.':'';
- if(d<6&&!moving&&!hiding&&!game&&act.n!=='sleep')yaw=Math.atan2(-(fp.z-pos.z),fp.x-pos.x);if(near&&!fp.greeted&&!busy&&!hiding){fp.greeted=1;feel('wonder',6);feel('affection',4);stim('w:visitor',1.2);const g=compose('hello','hello','greet');if(g)say(g.say)}}
+ fpFade(1,()=>{document.body.classList.add('fp');fp.near0=cam.near;cam.near=.05;cam.updateProjectionMatrix();fp.in=null;fpSpawn();fp.on=1;fp.desc=0;fp.up=0;fp.pitch=-.9;fp.y=fp.y0;fp.sx=fp.sy=0;fp.greeted=0;q('fpchat').hidden=true;vox.on=0;fpUi();q('fpbtn').textContent='《 Ascend 》';setTimeout(()=>{fpFade(0);fp.busy=0;q('fpbtn').disabled=false},150)})}
+function ascend(){if(fp.busy||!fp.on)return;fp.busy=1;q('fpbtn').disabled=true;fp.desc=1;fp.up=1;fp.upT=0;fpBeam().visible=true;q('fpchat').hidden=true;voxStop();
+ setTimeout(()=>fpFade(1,()=>{fp.on=0;fp.up=0;fpBeam().visible=false;document.body.classList.remove('fp');cam.rotation.order='XYZ';cam.near=fp.near0||.1;cam.updateProjectionMatrix();fp.in=null;snap=true;q('fpbtn').textContent='《 Descend 》';fp.sx=fp.sy=0;fp.keys={};setTimeout(()=>{fpFade(0);fp.busy=0;q('fpbtn').disabled=false},150)}),1350)}
+function fpNear(){const d=Math.hypot(pos.x-fp.x,pos.z-fp.z),conv=!!(fun&&fun.on&&fun.a==='me'&&!game),near=d<2.8,join=conv&&d<6;q('fpbar').hidden=!near&&!join;q('fpJoin').hidden=!join;q('fpTalk').hidden=q('fpType').hidden=!near;q('fpnear').textContent=near?nm()+' is right here.':join?nm()+' is talking with a friend.':'';
+ if(d<4.5&&!moving&&!hiding&&!game&&act.n!=='sleep')yaw=Math.atan2(-(fp.z-pos.z),fp.x-pos.x);if(near&&!fp.greeted&&!busy&&!hiding){fp.greeted=1;feel('wonder',6);feel('affection',4);stim('w:visitor',1.2);const g=compose('hello','hello','greet');if(g)say(g.say)}}
 function fpCam(dt){cam.rotation.order='YXZ';const f=fp,b=fpBeam();
  if(f.up){f.upT+=dt;f.y+=(4+f.upT*30)*dt;b.visible=true;b.material.opacity=Math.min(.55,f.upT*1.2);b.position.set(f.x,f.y-20,f.z);f.pitch+=(.6-f.pitch)*Math.min(1,dt*3)}
- else if(f.desc<1){f.desc=Math.min(1,f.desc+dt/4.8);const e=1-Math.pow(1-f.desc,3);f.y=1.7+(f.y0-1.7)*(1-e);f.pitch=-.9*(1-e);f.yaw+=dt*.18*(1-e);b.visible=f.desc<1;b.material.opacity=.5*(1-e);b.position.set(f.x,f.y-20,f.z)}
- else{f.y=1.7;const ax=f.sx+((f.keys.d||f.keys.ArrowRight?1:0)-(f.keys.a||f.keys.ArrowLeft?1:0)),ay=f.sy+((f.keys.s||f.keys.ArrowDown?1:0)-(f.keys.w||f.keys.ArrowUp?1:0)),l=Math.hypot(ax,ay);
-  if(l>.05){const sp=3.4*dt*Math.min(1,l),dx=ax/l,dy=ay/l,fx=-Math.sin(f.yaw),fz=-Math.cos(f.yaw),rx=Math.cos(f.yaw),rz=-Math.sin(f.yaw),nx=f.x+(rx*dx-fx*dy)*sp,nz=f.z+(rz*dx-fz*dy)*sp,ok=(x,z)=>!solid(x,z)&&!solid(x+.35,z)&&!solid(x-.35,z)&&!solid(x,z+.35)&&!solid(x,z-.35)&&Math.hypot(x,z)<HALF()-.5;if(ok(nx,f.z))f.x=nx;if(ok(f.x,nz))f.z=nz}
+ else if(f.desc<1){f.desc=Math.min(1,f.desc+dt/4.8);const e=1-Math.pow(1-f.desc,3);f.y=.65+(f.y0-.65)*(1-e);f.pitch=-.9*(1-e);f.yaw+=dt*.18*(1-e);b.visible=f.desc<1;b.material.opacity=.5*(1-e);b.position.set(f.x,f.y-20,f.z)}
+ else{f.y=.65;const ax=f.sx+((f.keys.d||f.keys.ArrowRight?1:0)-(f.keys.a||f.keys.ArrowLeft?1:0)),ay=f.sy+((f.keys.s||f.keys.ArrowDown?1:0)-(f.keys.w||f.keys.ArrowUp?1:0)),l=Math.hypot(ax,ay);
+  if(l>.05){const sp=2.2*dt*Math.min(1,l),dx=ax/l,dy=ay/l,fx=-Math.sin(f.yaw),fz=-Math.cos(f.yaw),rx=Math.cos(f.yaw),rz=-Math.sin(f.yaw),nx=f.x+(rx*dx-fx*dy)*sp,nz=f.z+(rz*dx-fz*dy)*sp;if(fpOK(nx,f.z))f.x=nx;if(fpOK(f.x,nz))f.z=nz;fpIn()}
   fpNear()}
  cam.position.set(f.x,f.y,f.z);cam.rotation.set(f.pitch,f.yaw,0)}
 function fpAsk(ph){q('fpchat').hidden=false;q('fpmsg').placeholder=ph;q('fpmsg').focus()}
@@ -850,6 +849,32 @@ function chaseStep(t,dt,mine,a,b,p){const C=fun.ch||(fun.ch={it:rnd()<.5?0:1,coo
  if(y0!=null){if(mine)yaw=y0;else a.yaw=y0}if(y1!=null)b.yaw=y1;if(mine)legs.forEach((g,i)=>g.rotation.z=(i%3?-1:1)*Math.sin(t*14)*.8);
  if(!paused&&Math.hypot(ch.x-ru.x,ch.z-ru.z)<.8){C.it=1-C.it;C.cool=t+1.6;C.tags++;note('Tag! '+who(C.it===0?(mine?'me':a):b)+' is it.')}}
 /*TALK2-END*/
+
+/*VOX-START*/
+var vox={rec:null,on:0,live:0,tts:1,speaking:0,ut:0};
+function VOXOK(){return!!(window.SpeechRecognition||window.webkitSpeechRecognition)}
+function fpUi(){q('fpTalk').textContent=!VOXOK()?'Talk':vox.on?(vox.live?'Listening…':'Stop'):'Speak'}
+function ubub(t){const e=q('ubub');e.textContent=t;e.hidden=false;clearTimeout(vox.ut);vox.ut=setTimeout(()=>{e.hidden=true},4200)}
+function voxSay(t){const x=String(t).replace(/[“”"…]/g,'').trim().slice(0,220);if(!x)return;const again=()=>{vox.speaking=0;if(vox.on)setTimeout(voxListen,450)};
+ if(vox.tts&&window.speechSynthesis&&typeof SpeechSynthesisUtterance!=='undefined'){try{const u=new SpeechSynthesisUtterance(x);u.pitch=1.7;u.rate=1.05;u.onend=again;u.onerror=again;vox.speaking=1;speechSynthesis.cancel();speechSynthesis.speak(u);return}catch(e){vox.speaking=0}}
+ if(vox.on)setTimeout(voxListen,1200+x.length*45)}
+function voxListen(){if(vox.on&&fp.on&&!vox.live&&(busy||vox.speaking)){setTimeout(voxListen,500);return}if(!vox.on||vox.live||!fp.on||fp.desc<1||fp.up||vox.speaking||busy)return;const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)return;
+ if(Math.hypot(pos.x-fp.x,pos.z-fp.z)>4){vox.on=0;fpUi();return}
+ try{const r=new SR();r.lang='en-US';r.interimResults=false;r.maxAlternatives=1;r.onresult=e=>{const t=((e.results[0]&&e.results[0][0]&&e.results[0][0].transcript)||'').trim();if(t){ubub(t);talk(t)}};
+  r.onerror=e=>{vox.live=0;if(e&&(e.error==='not-allowed'||e.error==='service-not-allowed')){vox.on=0;ubub('I can’t hear you. Tap Type instead.')}fpUi()};
+  r.onend=()=>{vox.live=0;fpUi();if(vox.on&&!vox.speaking&&!busy)setTimeout(voxListen,900)};vox.rec=r;vox.live=1;r.start();fpUi()}catch(e){vox.live=0;vox.on=0;fpUi()}}
+function voxStop(){vox.on=0;try{vox.rec&&vox.rec.stop()}catch(e){}try{window.speechSynthesis&&speechSynthesis.cancel()}catch(e){}fpUi()}
+q('fpTalk').onclick=()=>{if(!VOXOK()){fpAsk('Say something to '+nm());return}if(vox.on)voxStop();else{vox.on=1;voxListen()}fpUi()};
+q('fpType').onclick=()=>fpAsk('Say something to '+nm());
+q('fpJoin').onclick=()=>{if(VOXOK()){vox.on=1;voxListen()}else fpAsk('Join their conversation')};
+q('fpVoice').onclick=()=>{vox.tts=!vox.tts;if(!vox.tts)try{window.speechSynthesis&&speechSynthesis.cancel()}catch(e){}q('fpVoice').textContent='Voice: '+(vox.tts?'On':'Off')};
+q('fpchat').onsubmit=e=>{e.preventDefault();const v=q('fpmsg').value.trim();q('fpmsg').value='';q('fpchat').hidden=true;if(v){ubub(v);talk(v)}};
+function fpCorr(b,x,z){return!b.noenter&&Math.abs(x-b.x)<.3&&z>b.z+b.d/2-.3&&z<b.z+b.d/2+.8}
+function fpOK(x,z){const E=Object.values(B).filter(b=>!b.noenter),dn=Math.hypot(x-pos.x,z-pos.z);if(dn<.5&&dn<Math.hypot(fp.x-pos.x,fp.z-pos.z))return false;if(Math.hypot(x,z)>HALF()-.5)return false;
+ const bi=E.find(b=>Math.abs(x-b.x)<b.w/2-.32&&Math.abs(z-b.z)<b.d/2-.32);if(bi)return fp.in===bi||fpCorr(bi,fp.x,fp.z)||fpCorr(bi,x,z);
+ if(E.some(b=>fpCorr(b,x,z)))return true;if(fp.in)return false;return!solid(x,z)}
+function fpIn(){fp.in=Object.values(B).find(b=>!b.noenter&&Math.abs(fp.x-b.x)<b.w/2-.12&&Math.abs(fp.z-b.z)<b.d/2-.12)||null}
+/*VOX-END*/
 
 const PL=[['home',/\b(home|bed|apartment)\b/],['market',/\b(market|store|shop)\b/],['bakery',/\bbakery\b/],['bath',/\bbath/],['park',/\b(park|plaza)\b/],['pond',/\bpond\b/],['clock',/\bclock\b/],['train',/\btrain\b/]];
 function where(s){const p=PL.find(([,r])=>r.test(s)),d=/\b(left|west)\b/.test(s)?[-1,0]:/\b(right|east)\b/.test(s)?[1,0]:/\b(back|behind|north)\b/.test(s)?[0,-1]:/\b(front|south|closer)\b/.test(s)?[0,1]:null;
@@ -1084,7 +1109,7 @@ if(n==='sleep'){const s=Math.min(1,e*3);head.rotation.y=2.4*s;head.rotation.z=-.
  wingNow+=(flap-wingNow)*.4;wings.forEach((g,i)=>g.rotation.x=i?wingNow:-wingNow);legs.forEach((g,i)=>g.rotation.z=tuck+(i%3?-step:step));eyes.forEach(o=>o.scale.y=lid);
  const off=Math.atan2(Math.sin(yaw-face),Math.cos(yaw-face));face+=Math.max(-dt*6,Math.min(dt*6,off));
  bird.position.set(pos.x,pos.y+y+lift*SC,pos.z);bird.rotation.y=face+spin;shade.position.set(pos.x,pos.y+.12,pos.z);shade.visible=!moving&&!hiding;bird.visible=(!hiding||meFound)&&t-born>.6;
- const room=hiding?null:inB(pos);for(const b of Object.values(B)){b.full.visible=b!==room;b.low.visible=b===room}
+ const room=hiding?null:inB(pos),vin=fp.on?fp.in:null;for(const b of Object.values(B)){b.full.visible=b!==room&&b!==vin;b.low.visible=b===room||b===vin}
  train.position.x=7+Math.sin(t*.25)*2.5;ring.scale.setScalar(.3+t%3);
  const D0=new Date;hands[0].rotation.z=-(D0.getHours()%12+D0.getMinutes()/60)/6*PI;hands[1].rotation.z=-D0.getMinutes()/30*PI;
  want.copy(town||hiding?V(0,0,-1):game?V(0,-1,3.4):t-smokeT<3&&smokeAt?smokeAt:bird.position);tgt.lerp(want,snap?1:.06);
